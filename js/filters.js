@@ -36,17 +36,20 @@ const STORAGE_KEY_PERIOD_FILTER = "uav_period_filter_v2";
  */
 
 /**
- * EN: Returns the default filter — today 00:00–23:59 (full current day, local time).
- * UA: Повертає фільтр за замовчуванням — сьогодні 00:00–23:59 (повні поточні доби).
+ * EN: Returns the default filter — today from 00:00 to the current minute (local time).
+ * UA: Повертає фільтр за замовчуванням — сьогодні від 00:00 до поточної хвилини (місцевий час).
  * @returns {PeriodFilter}
  */
 export function getDefaultPeriodFilter() {
+  const now = new Date();
   const today = todayISO();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
   return {
     fromDate: today,
     toDate: today,
     fromTime: "00:00",
-    toTime: "23:59",
+    toTime: `${hh}:${mm}`,
   };
 }
 

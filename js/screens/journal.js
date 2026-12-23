@@ -408,9 +408,9 @@ export async function initJournalScreen() {
 
 /**
  * EN: Called when the journal screen becomes visible — resets the period to
- *     today (full day) and refreshes the list/summary.
+ *     today 00:00 → the moment the screen is opened, and refreshes the list/summary.
  * UA: Викликається при показі екрана журналу — скидає період на сьогодні
- *     (повна доба) і оновлює список/зведення.
+ *     00:00 → момент відкриття екрана) і оновлює список/зведення.
  */
 export function onJournalScreenShown() {
   savePeriodFilter(getDefaultPeriodFilter());
