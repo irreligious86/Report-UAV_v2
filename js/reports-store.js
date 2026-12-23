@@ -135,16 +135,3 @@ export async function getReportsBySyncStatus(status) {
     req.onerror = () => reject(req.error);
   });
 }
-
-/**
- * @returns {Promise<void>}
- */
-export async function clearAllReports() {
-  const db = await openDatabase();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction("reports", "readwrite");
-    tx.objectStore("reports").clear();
-    tx.oncomplete = () => resolve(undefined);
-    tx.onerror = () => reject(tx.error);
-  });
-}

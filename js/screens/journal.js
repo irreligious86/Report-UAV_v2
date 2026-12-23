@@ -440,32 +440,6 @@ export async function initJournalScreen() {
     };
   }
 
-  const btnDelFiltered = $("btnJournalDeleteFiltered");
-  if (btnDelFiltered) {
-    btnDelFiltered.onclick = async () => {
-      const period = loadPeriodFilter();
-      const searchStr = (($("journalSearch")?.value) || "").trim();
-      const reports = await listReports();
-      const filtered = filterReportsForJournal(reports, period, searchStr);
-      if (filtered.length === 0) {
-        window.alert(
-          "Немає що видаляти: за цим періодом і пошуком список порожній."
-        );
-        return;
-      }
-      const ok = await confirmDeletion({
-        title: `Видалити ${filtered.length} звіт(ів)?`,
-        message:
-          "Буде видалено ВСІ звіти, які зараз у списку (період + пошук). Решта архіву лишиться. Таблиця Google не змінюється.",
-        confirmLabel: `Видалити ${filtered.length}`,
-      });
-      if (!ok) return;
-      await deleteReportsByIds(filtered.map((r) => r.id));
-      await renderForSelectedPeriod();
-      showToast(`Видалено звітів: ${filtered.length}.`);
-    };
-  }
-
   setupEditDialog();
 }
 

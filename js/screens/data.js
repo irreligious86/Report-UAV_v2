@@ -26,11 +26,6 @@
  *          passphrase, decrypts, merges into the local DB (newest-wins
  *          by id), notifies UI to refresh.
  *
- *     3) Danger zone — "Delete all reports"
- *        - Confirms, calls `report-actions.deleteAllReports`, fires
- *          `reportsChanged` so the journal reloads.
- *        - Does NOT touch the spreadsheet on Google's side.
- *
  * UA:
  *   Раніше ці три речі були розкидані по журналу та налаштуваннях. Тут
  *   все звʼязано з «передачею даних» лежить в одній вкладці.
@@ -54,11 +49,6 @@
  *          розшифровуємо, зливаємо у локальну БД (за id перемагає файл),
  *          сповіщаємо UI про оновлення.
  *
- *     3) Небезпечна зона — «Видалити всі звіти»
- *        - Підтвердження, виклик `report-actions.deleteAllReports`,
- *          подія `reportsChanged` — журнал перевантажиться.
- *        - Таблицю Google НЕ чіпає.
- *
  * @module screens/data
  */
 
@@ -74,7 +64,6 @@ import {
   exportEncryptedReports,
   importEncryptedReports,
 } from "../crypto/importExport.js";
-import { deleteAllReports, listReports } from "../report-actions.js";
 import { confirmDeletion } from "../confirm-dialog.js";
 import { emitReportsChanged } from "../events.js";
 
@@ -98,7 +87,6 @@ export async function initDataScreen() {
 
   await bindIntegrationForm();
   bindTransferButtons();
-  bindDeleteAllReports();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -256,30 +244,6 @@ function setIntegrationStatus(msg, isError = false) {
 // Encrypted backup (export / import)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function bindDeleteAllReports() {
-  const btn = $("btnDataDeleteAllReports");
-  if (!btn) return;
-  btn.onclick = async () => {
-    const list = await listReports();
-    if (list.length === 0) {
-      window.alert("Архів уже порожній.");
-      return;
-    }
-    const ok = await confirmDeletion({
-      title: `Видалити всі ${list.length} звіт(ів)?`,
-      message:
-        "Буде очищено ВЕСЬ архів на цьому пристрої. Якщо резервної копії немає — спочатку зробіть експорт. Таблиця Google не змінюється.",
-      confirmLabel: "Видалити все",
-      finalMessage: `Усі ${list.length} звіт(ів) зникнуть назавжди. Відновити можна буде лише з резервної копії.`,
-    });
-    if (!ok) return;
-    // EN: deleteAllReports() emits `reportsChanged` itself.
-    // UA: deleteAllReports() сам емітує `reportsChanged`.
-    await deleteAllReports();
-    setArchiveStatus(`Архів очищено (було ${list.length} звітів).`);
-  };
-}
-
 function bindTransferButtons() {
   const btnExport   = $("btnExportEncrypted");
   const btnImport   = $("btnImportEncrypted");
@@ -354,15 +318,6 @@ async function handleImport(file) {
  */
 function setTransferStatus(msg, isError) {
   setStatusLine_("dataTransferStatus", msg, isError);
-}
-
-/**
- * EN: Status line of the «Очистити архів» block.
- * UA: Рядок статусу блоку «Очистити архів».
- * @param {string} msg
- */
-function setArchiveStatus(msg) {
-  setStatusLine_("dataArchiveStatus", msg, false);
 }
 
 /**

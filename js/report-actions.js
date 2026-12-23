@@ -68,7 +68,6 @@
  *                                              can resend.
  *        - `deleteReportsByIds(ids)`         — delete reports + their queue
  *                                              tasks.
- *        - `deleteAllReports()`              — wipe everything locally.
  *
  *   Legacy v1 archive import lives in `crypto/legacy-import.js`, not here.
  *
@@ -143,7 +142,6 @@
  *                                                користувач надіслав зміни.
  *        - `deleteReportsByIds(ids)`          — видалення звітів і їх
  *                                                завдань у черзі.
- *        - `deleteAllReports()`               — чистка локально всього.
  *
  *   Імпорт старого формату v1 — у `crypto/legacy-import.js`, не тут.
  *
@@ -496,24 +494,6 @@ export async function deleteReportsByIds(ids) {
   await reportsStore.deleteReportsByIds(ids);
   for (const id of ids) {
     await queueStore.removeQueueItemsForReport(id);
-  }
-  emitReportsChanged();
-}
-
-/**
- * EN: Wipes the local archive — all reports + every queue task. Called from
- *     the Data screen "Delete all reports" button. Does NOT touch the
- *     spreadsheet on Google's side.
- * UA: Стирає локальний архів — усі звіти + всі завдання у черзі.
- *     Викликає кнопка «Видалити всі звіти» на екрані «Дані».
- *     Таблицю Google НЕ чіпає.
- * @returns {Promise<void>}
- */
-export async function deleteAllReports() {
-  await reportsStore.clearAllReports();
-  const items = await queueStore.listQueueItems();
-  for (const q of items) {
-    await queueStore.removeQueueItem(q.queueId);
   }
   emitReportsChanged();
 }
