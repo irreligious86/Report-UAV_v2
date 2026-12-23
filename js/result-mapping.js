@@ -61,7 +61,7 @@ const KEYWORD_RULES = [
     category: RESULT_CATEGORIES.MISS,
   },
   {
-    keywords: ["ураження", "уражено"],
+    keywords: ["ураження", "уражено", "ушкодж"],
     category: RESULT_CATEGORIES.HIT,
   },
   {

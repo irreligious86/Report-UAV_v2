@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "verify": "node tools/verify-index.mjs"
+    "verify": "node tools/verify-index.mjs",
+    "test": "node --test tests/unit/*.test.mjs"
   }
 }
