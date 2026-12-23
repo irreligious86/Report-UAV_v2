@@ -2499,60 +2499,6 @@ input.ui-time {
   opacity: 0.85;
 }
 
-/* EN: Sticky TOC chips. UA: Липка навігація по розділах. */
-.help-toc {
-  position: sticky;
-  top: 6px;
-  z-index: 3;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 18px;
-  padding: 10px 4px 12px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(5, 5, 7, 0.92), rgba(5, 5, 7, 0.55));
-  border: 1px solid rgba(85, 243, 255, 0.1);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-}
-
-.help-chip {
-  flex: 1 1 auto;
-  min-width: min(140px, 100%);
-  padding: 8px 10px;
-  border-radius: 10px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  border: 1px solid rgba(85, 243, 255, 0.15);
-  background: rgba(0, 0, 0, 0.28);
-  color: rgba(122, 167, 169, 0.95);
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease,
-    transform 0.1s ease;
-}
-
-.help-chip:hover,
-.help-chip:focus-visible {
-  border-color: rgba(85, 243, 255, 0.45);
-  color: var(--label);
-  outline: none;
-}
-
-.help-chip.is-active {
-  border-color: rgba(0, 255, 102, 0.45);
-  background: rgba(0, 255, 102, 0.08);
-  color: var(--value);
-  box-shadow: 0 0 12px rgba(0, 255, 102, 0.12);
-}
-
-.help-chip--accent {
-  border-color: rgba(0, 255, 102, 0.28);
-  background: rgba(0, 255, 102, 0.06);
-}
-
 /* EN: Feature grid (section 1). UA: Сітка можливостей. */
 .help-feature-grid {
   display: grid;
@@ -3013,10 +2959,6 @@ input.ui-time {
 }
 
 @media (max-width: 480px) {
-  .help-toc {
-    top: 2px;
-  }
-
   .help-hero {
     padding: 14px 14px 12px;
   }

@@ -1,6 +1,5 @@
 /**
- * Help / documentation screen — interactive table of contents, scroll spy,
- * reading progress, expand/collapse all, back-to-top, PWA guide jumps.
+ * Help / documentation screen — reading progress, expand/collapse all, back-to-top, PWA guide jumps.
  *
  * EN:
  *   This module wires purely presentational behaviour for `#screen-help`.
@@ -8,8 +7,8 @@
  *   behaviour is added here so the help tab stays maintainable as sections grow.
  *
  * UA:
- *   Цей модуль додає лише інтерактив до екрана `#screen-help`: навігація по
- *   розділах, прогрес читання, згортання/розгортання, «вгору», перехід до
+ *   Цей модуль додає лише інтерактив до екрана `#screen-help`: прогрес
+ *   читання, згортання/розгортання, «вгору», перехід до
  *   інструкцій PWA. Текст лишається в `index.html`.
  *
  * @module screens/help
@@ -29,8 +28,6 @@ let progressBar = null;
 /** @type {(() => void) | null} */
 let scrollUnsub = null;
 
-/** @type {IntersectionObserver | null} */
-let sectionObserver = null;
 
 /**
  * EN: True when the help screen is visible (not `.screenHidden`).
@@ -113,26 +110,6 @@ function scrollElementIntoViewSmooth(el, openDetails = true) {
 }
 
 /**
- * EN: Highlight the TOC chip that matches the visible section (scroll spy).
- * UA: Підсвітити чіп навігації для видимого розділу.
- * @param {string | null} activeId - `id` of `details.help-section` or null.
- */
-function setActiveTocChip(activeId) {
-  const toc = document.querySelector(".help-toc");
-  if (!toc) return;
-
-  const chips = toc.querySelectorAll("[data-help-jump]");
-  chips.forEach((btn) => {
-    if (!(btn instanceof HTMLElement)) return;
-    const id = btn.dataset.helpJump || "";
-    const isActive = activeId != null && id === activeId;
-    btn.classList.toggle("is-active", isActive);
-    if (isActive) btn.setAttribute("aria-current", "location");
-    else btn.removeAttribute("aria-current");
-  });
-}
-
-/**
  * EN: Update the thin reading progress bar at the top of the help card.
  * UA: Оновити смужку прогресу читання.
  */
@@ -162,25 +139,6 @@ function setBackToTopVisible(visible) {
 }
 
 /**
- * EN: Jump to a section by id, open it, update TOC.
- * UA: Перейти до розділу за id, відкрити його.
- * @param {string} sectionId
- */
-function jumpToHelpSection(sectionId) {
-  const el = document.getElementById(sectionId);
-  if (!(el instanceof HTMLElement)) return;
-
-  if (el instanceof HTMLDetailsElement) el.open = true;
-  setActiveTocChip(sectionId);
-  scrollElementIntoViewSmooth(el, true);
-
-  const title = el.querySelector(".help-section-title");
-  if (title instanceof HTMLElement) {
-    window.setTimeout(() => title.focus({ preventScroll: true }), 350);
-  }
-}
-
-/**
  * EN: Jump to a nested PWA OS guide (`details.pwa-guide`) and open it.
  * UA: Відкрити вкладену інструкцію PWA для обраної ОС.
  * @param {string} guideId
@@ -194,41 +152,6 @@ function jumpToPwaGuide(guideId) {
   if (el instanceof HTMLDetailsElement) el.open = true;
 
   scrollElementIntoViewSmooth(el, true);
-}
-
-/**
- * EN: Observe which `.help-section` intersects the viewport for TOC sync.
- * UA: Відстежувати видимий розділ для синхронізації з чіпами.
- */
-function setupSectionScrollSpy() {
-  const root = $("helpCard");
-  if (!root || typeof IntersectionObserver === "undefined") return;
-
-  sectionObserver?.disconnect();
-
-  const sections = root.querySelectorAll("details.help-section[id]");
-  if (!sections.length) return;
-
-  /** @type {string | null} */
-  let current = null;
-
-  sectionObserver = new IntersectionObserver(
-    (entries) => {
-      const visible = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => (b.intersectionRatio || 0) - (a.intersectionRatio || 0));
-
-      if (!visible.length) return;
-      const id = visible[0].target.getAttribute("id");
-      if (id && id !== current) {
-        current = id;
-        setActiveTocChip(id);
-      }
-    },
-    { root: null, threshold: [0.12, 0.25, 0.4], rootMargin: "-52px 0px -55% 0px" }
-  );
-
-  sections.forEach((s) => sectionObserver?.observe(s));
 }
 
 /**
@@ -292,12 +215,6 @@ export function initHelpScreen() {
       const t = ev.target;
       if (!(t instanceof HTMLElement)) return;
 
-      const jump = t.closest("[data-help-jump]");
-      if (jump instanceof HTMLElement && jump.dataset.helpJump) {
-        ev.preventDefault();
-        jumpToHelpSection(jump.dataset.helpJump);
-      }
-
       const toggleAllBtn = t.closest("#helpToggleAllBtn");
       if (toggleAllBtn instanceof HTMLButtonElement) {
         ev.preventDefault();
@@ -325,7 +242,6 @@ export function initHelpScreen() {
   }
 
   bindWindowScrollHandlers();
-  setupSectionScrollSpy();
 
   for (const section of getHelpSections()) {
     section.addEventListener("toggle", syncHelpToggleAllButton);
@@ -342,7 +258,4 @@ export function initHelpScreen() {
   }
 
   updateReadingProgress();
-
-  /* Default TOC highlight matches the first open section (see index.html). */
-  setActiveTocChip("help-sec-1");
 }
