@@ -16,6 +16,9 @@
  */
 
 import { $ } from "../utils.js";
+import { APP_VERSION, APP_PUBLIC_URL } from "../constants.js";
+import { copyText } from "../clipboard.js";
+import { showToast } from "../toast.js";
 
 /** @type {boolean} */
 let initialized = false;
@@ -254,6 +257,29 @@ function bindWindowScrollHandlers() {
  * EN: Initialise help screen behaviour (idempotent).
  * UA: Ініціалізувати поведінку екрана довідки (ідемпотентно).
  */
+/**
+ * EN: Shares the app link via the system share sheet (any messenger);
+ *     without Web Share API copies the link instead.
+ * UA: Ділиться посиланням на застосунок через системне меню «Поділитися»
+ *     (будь-який месенджер); без Web Share API — копіює посилання.
+ */
+async function shareApp() {
+  const text = `Звіт БПЛА v${APP_VERSION} — застосунок для звітів про вильоти. Відкрийте посилання; на Android: меню браузера → «Встановити застосунок».`;
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title: `Звіт БПЛА v${APP_VERSION}`, text, url: APP_PUBLIC_URL });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+  if (await copyText(`${text}\n${APP_PUBLIC_URL}`)) {
+    showToast("Посилання скопійовано — вставте його в месенджер");
+  } else {
+    showToast(`Не вдалося поділитися. Посилання: ${APP_PUBLIC_URL}`, { error: true });
+  }
+}
+
 export function initHelpScreen() {
   if (initialized) return;
   initialized = true;
@@ -276,6 +302,11 @@ export function initHelpScreen() {
       if (toggleAllBtn instanceof HTMLButtonElement) {
         ev.preventDefault();
         toggleAllHelpSections();
+      }
+
+      if (t.closest("#helpShareAppBtn")) {
+        ev.preventDefault();
+        void shareApp();
       }
 
       const pwaJump = t.closest("[data-pwa-guide-jump]");

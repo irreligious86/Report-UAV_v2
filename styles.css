@@ -2480,6 +2480,14 @@ input.ui-time {
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
 
+.help-hero-share {
+  width: auto;
+  gap: 8px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
+}
+
 .help-hero-toggle:hover,
 .help-hero-toggle:focus-visible {
   border-color: rgba(0, 255, 102, 0.45);

@@ -18,6 +18,9 @@
  */
 export const APP_VERSION = "2.2";
 
+/** EN: Public production URL — what "Share the app" sends. UA: Публічна адреса застосунку — її надсилає «Поділитися». */
+export const APP_PUBLIC_URL = "https://irreligious86.github.io/Report-UAV_v2/";
+
 /** EN: Relative URL of list defaults (drones, results, …). UA: Відносний URL списків за замовчуванням. */
 export const CONFIG_URL = "./config.json";
 
