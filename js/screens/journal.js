@@ -344,8 +344,14 @@ export async function initJournalScreen() {
   if (btnApply) {
     btnApply.onclick = () => {
       saveCurrentInputsToSharedFilter();
+      syncApplyButton();
       void renderForSelectedPeriod();
     };
+  }
+  for (const id of PERIOD_INPUT_IDS) {
+    const el = $(id);
+    el?.addEventListener("input", syncApplyButton);
+    el?.addEventListener("change", syncApplyButton);
   }
 
   const btnCopy = $("btnCopyJournalSummary");
@@ -415,7 +421,28 @@ export async function initJournalScreen() {
 export function onJournalScreenShown() {
   savePeriodFilter(getDefaultPeriodFilter());
   applySharedFilterToInputs();
+  syncApplyButton();
   void renderForSelectedPeriod();
+}
+
+const PERIOD_INPUT_IDS = ["journalFrom", "journalTo", "journalTimeFrom", "journalTimeTo"];
+
+/**
+ * EN: «Застосувати» is enabled only while the inputs differ from the applied period.
+ * UA: «Застосувати» активна лише поки поля відрізняються від застосованого періоду.
+ */
+function syncApplyButton() {
+  const btn = $("btnJournalApply");
+  if (!(btn instanceof HTMLButtonElement)) return;
+  const p = loadPeriodFilter();
+  const cur = {
+    fromDate: parseUiDateToIso(($("journalFrom")?.value || "").trim()),
+    toDate: parseUiDateToIso(($("journalTo")?.value || "").trim()),
+    fromTime: formatUiTime(($("journalTimeFrom")?.value || "").trim()),
+    toTime: formatUiTime(($("journalTimeTo")?.value || "").trim()),
+  };
+  btn.disabled =
+    cur.fromDate === p.fromDate && cur.toDate === p.toDate && cur.fromTime === p.fromTime && cur.toTime === p.toTime;
 }
 
 function applySharedFilterToInputs() {

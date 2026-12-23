@@ -199,6 +199,12 @@ button:active {
     0 0 6px rgba(85, 243, 255, 0.35);
 }
 
+.btn-apply:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+}
+
 .btn-apply:active {
   transform: translateY(2px) scale(0.97);
   box-shadow: 0 0 12px rgba(0, 255, 102, 0.25);
