@@ -23,13 +23,12 @@ function inc(map, key) {
  * EN: Compute aggregated statistics from a list of reports.
  * UA: Обчислити агреговану статистику зі списку звітів.
  * @param {import("./report-model.js").Report[]} reports
- * @returns {{ total: number, drones: Map<string,number>, ammo: Map<string,number>, missionTypes: Map<string,number>, results: Map<string,number>, allTexts: string[] }}
+ * @returns {{ total: number, drones: Map<string,number>, ammo: Map<string,number>, missionTypes: Map<string,number>, allTexts: string[] }}
  */
 export function computeStats(reports) {
   const drones = new Map();
   const ammo = new Map();
   const missionTypes = new Map();
-  const results = new Map();
   const allTexts = [];
 
   for (const item of reports) {
@@ -39,16 +38,15 @@ export function computeStats(reports) {
     if (f.drone) inc(drones, f.drone);
     if (f.ammo) inc(ammo, f.ammo);
     if (f.missionType) inc(missionTypes, f.missionType);
-    if (f.result) inc(results, f.result);
   }
 
-  return { total: reports.length, drones, ammo, missionTypes, results, allTexts };
+  return { total: reports.length, drones, ammo, missionTypes, allTexts };
 }
 
 /**
  * EN: Build human-readable summary text from computed stats and period info.
  * UA: Побудувати читабельний текст зведення з обчисленої статистики та періоду.
- * @param {{ total: number, drones: Map<string,number>, ammo: Map<string,number>, missionTypes: Map<string,number>, results: Map<string,number> }} stats
+ * @param {{ total: number, drones: Map<string,number>, ammo: Map<string,number>, missionTypes: Map<string,number> }} stats
  * @param {{ fromDate: string, toDate: string, fromTime: string, toTime: string }} period
  * @returns {string}
  */
@@ -61,7 +59,6 @@ export function buildSummaryText(stats, period) {
   };
   const parts = [];
   parts.push(`Період: ${fmtPeriod(period.fromDate, period.fromTime)} → ${fmtPeriod(period.toDate, period.toTime)}`);
-  parts.push("");
   parts.push(`Кількість вильотів: ${stats.total}`);
 
   const block = (label, map) => {
@@ -76,7 +73,6 @@ export function buildSummaryText(stats, period) {
   block("Бортів", stats.drones);
   block("Боєприпасів", stats.ammo);
   block("Типів місій", stats.missionTypes);
-  block("Результатів", stats.results);
 
   return parts.join("\n\n");
 }
