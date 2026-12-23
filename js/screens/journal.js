@@ -86,7 +86,6 @@ import {
   cancelQueuedReport,
   updateReportFieldsDraft,
   applyCorrectionAfterSent,
-  enqueueReportsForSheetSync,
   SYNC_STATUS,
 } from "../report-actions.js";
 import { REPORTS_LIMIT, FORM_TEXT_FIELD_MAX_LENGTH } from "../constants.js";
@@ -393,42 +392,6 @@ export async function initJournalScreen() {
     expandBar.onclick = () => setJournalListExpanded(!journalListExpanded);
   }
 
-  const btnEnqueueSheet = $("btnJournalEnqueueSheet");
-  if (btnEnqueueSheet) {
-    btnEnqueueSheet.onclick = async () => {
-      const period = loadPeriodFilter();
-      const searchStr = (($("journalSearch")?.value) || "").trim();
-      const reports = await listReports();
-      const filtered = filterReportsForJournal(reports, period, searchStr);
-      const pending = filtered.filter((r) => r.syncStatus !== SYNC_STATUS.SCHEDULED);
-      if (pending.length === 0) {
-        window.alert(
-          "У списку лише звіти з відкладеною відправкою (scheduled) або список порожній. Оберіть період і «Показати», скасуйте відкладення за потреби, або відкрийте картку й надішліть вручну."
-        );
-        return;
-      }
-      const settings = await loadSyncSettings();
-      if (!String(settings.appsScriptUrl || "").trim()) {
-        window.alert(
-          "Спочатку збережіть URL веб-застосунку Apps Script на екрані «Дані та інтеграція» — без нього таблиця не оновиться."
-        );
-        return;
-      }
-
-      const ok = window.confirm(
-        `Поставити в чергу відправку в Google Sheets для ${pending.length} звіт(ів) зі списку (у т.ч. уже надіслані — повторний запис у таблицю за report_id)? Відкладені (scheduled) пропускаються.`
-      );
-      if (!ok) return;
-      const { queued } = await enqueueReportsForSheetSync(pending.map((r) => r.id));
-      window.alert(
-        queued > 0
-          ? `У чергу додано ${queued} звіт(ів). Перевірте статус на картках.`
-          : "Нічого не додано до черги."
-      );
-      await renderForSelectedPeriod();
-    };
-  }
-
   const btnCopyAll = $("btnJournalCopyAll");
   if (btnCopyAll) {
     btnCopyAll.onclick = () => {
@@ -613,7 +576,7 @@ async function trySendWithFeedback(reportId) {
 
   if (after?.syncStatus === SYNC_STATUS.RESYNC_REQUIRED) {
     window.alert(
-      "Зміни досі не записані в таблицю. Спробуйте ще раз або «Відправити список у таблицю», після перевірки інтернету та URL."
+      "Зміни досі не записані в таблицю. Перевірте інтернет і URL та спробуйте ще раз."
     );
     return;
   }

@@ -55,8 +55,6 @@
  *        ──────────────────────────────────────────────────
  *        - `trySendReportNow(id)`           — bulk-sends a single report
  *                                              and waits for the drain.
- *        - `enqueueReportsForSheetSync(ids)` — bulk send of the journal
- *                                              filter (skips SCHEDULED).
  *        - `scheduleSend(id, mins)`          — DRAFT → SCHEDULED.
  *        - `cancelScheduledSend(id)`         — SCHEDULED → DRAFT, drop queue.
  *        - `cancelQueuedReport(id)`          — QUEUED/SENDING → DRAFT.
@@ -126,9 +124,6 @@
  *        ───────────────────────────────────────────────
  *        - `trySendReportNow(id)`            — bulk-надсилання одного
  *                                               звіту й очікування drain.
- *        - `enqueueReportsForSheetSync(ids)` — масова відправка всього
- *                                               списку журналу
- *                                               (SCHEDULED пропускаємо).
  *        - `scheduleSend(id, mins)`           — DRAFT → SCHEDULED.
  *        - `cancelScheduledSend(id)`          — SCHEDULED → DRAFT,
  *                                                чергу очищаємо.
@@ -223,7 +218,7 @@ export async function cancelQueuedReport(reportId) {
  *     user-configured send mode (manual / immediate / delayed):
  *
  *       manual    → status DRAFT. Queue is not touched. The user will
- *                   manually press "Send" later (or use the bulk button).
+ *                   manually press "Send" later.
  *       delayed   → status SCHEDULED, with `sendAfter` = now + delay.
  *                   The 60-s tick will mature it into the queue once due.
  *       immediate → status DRAFT in IDB, then enqueue + drain. Note the
@@ -330,55 +325,6 @@ export async function trySendReportNow(reportId) {
   await processSyncQueue();
   const after = await reportsStore.getReportById(reportId);
   return after?.syncStatus === SYNC_STATUS.SENT;
-}
-
-/**
- * EN: Statuses that bulk send must NOT touch. We deliberately exclude
- *     SCHEDULED so a delayed send still fires at its planned time and is
- *     not pulled into "send everything now". DRAFT, QUEUED, SENT, ERROR,
- *     RESYNC_REQUIRED — all are eligible for re-upsert.
- * UA: Статуси, які масова відправка НЕ чіпає. Свідомо виключаємо
- *     SCHEDULED — щоб відкладена відправка спрацювала за планом, а не
- *     підхопилась "загальним посиланням все одразу". DRAFT, QUEUED, SENT,
- *     ERROR, RESYNC_REQUIRED — підлягають повторному upsert.
- */
-const BULK_SHEETS_SKIP = new Set([SYNC_STATUS.SCHEDULED]);
-
-/**
- * EN: Bulk version of `trySendReportNow` — used by the journal "Send list to
- *     sheet" button. Filters out SCHEDULED reports, deduplicates ids, runs
- *     `prepare_sheet` once, enqueues each report, then drains the queue.
- *     Already-SENT reports are deliberately allowed: re-upsert is the
- *     correct way to re-create rows after the user manually cleared the
- *     spreadsheet.
- * UA: Масова версія `trySendReportNow` — для кнопки «Відправити список
- *     у таблицю» в журналі. Прибирає SCHEDULED, дедуплікує id, один раз
- *     робить `prepare_sheet`, ставить кожен у чергу і drain. Уже надіслані
- *     SENT теж проходять навмисно — повторний upsert потрібен, коли
- *     користувач вручну почистив таблицю Google.
- * @param {string[]} reportIds
- * @returns {Promise<{ queued: number }>}
- */
-export async function enqueueReportsForSheetSync(reportIds) {
-  const settings = await loadSyncSettings();
-  const urlOk = String(settings.appsScriptUrl || "").trim();
-  if (urlOk) {
-    await postPrepareSheet(settings);
-  }
-
-  const unique = [
-    ...new Set(reportIds.map((id) => String(id || "").trim()).filter(Boolean)),
-  ];
-  let queued = 0;
-  for (const id of unique) {
-    const r = await reportsStore.getReportById(id);
-    if (!r) continue;
-    if (BULK_SHEETS_SKIP.has(r.syncStatus)) continue;
-    await enqueueSendReport(id);
-    queued += 1;
-  }
-  if (queued > 0) await processSyncQueue();
-  return { queued };
 }
 
 /**
