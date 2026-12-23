@@ -50,7 +50,6 @@ const ASSETS = [
   './js/navigation.js',
   './js/pwa-install.js',
   './js/pwa-update.js',
-  './js/result-mapping.js',
   './js/journal-stats.js',
   './js/streams.js',
   './js/events.js',

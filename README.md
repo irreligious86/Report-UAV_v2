@@ -28,7 +28,6 @@ Reports live in IndexedDB; optional Google Sheets sync via your own Apps Script 
 
 **Шифрований експорт/імпорт:** AES-256-GCM + PBKDF2, файл `uav_reports_v2_<дата>_<час>.enc.json` (дата й час пристрою на момент збереження), злиття за `id`. Імпорт v1-архівів зі старого застосунку підтримується.
 
-**Нормалізація результатів:** `result-mapping.js` зводить варіанти формулювань до стандартних категорій для зведення.
 
 **Mobile-first PWA:** темна тема, великі зони натискання, Service Worker кешує assets.
 
@@ -57,7 +56,7 @@ Reports live in IndexedDB; optional Google Sheets sync via your own Apps Script 
 - **Координати** — MGRS: префікс + easting (5 цифр) + northing (5 цифр)
 - **Боєприпас** — зі списку або вільний ввід
 - **Стрім** — посилання або «---»
-- **Результат** — зі списку; формат «тип (деталі)» — для категорії у зведенні враховується лише частина до дужок
+- **Результат** — зі списку або вільним текстом; у зведенні рахується за точним текстом
 
 ### Журнал і статистика
 
@@ -163,7 +162,6 @@ Report-UAV/
 │   ├── config.js           # config.json + overrides (localStorage)
 │   ├── events.js           # Event dispatcher
 │   ├── filters.js          # Фільтр періоду
-│   ├── result-mapping.js   # Нормалізація результатів → категорії зведення
 │   ├── longPressEdit.js    # Long-press select → input
 │   ├── generate.js         # Form → createAndStoreReport
 │   ├── form-draft.js       # Чернетка форми (sessionStorage)

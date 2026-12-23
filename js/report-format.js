@@ -26,9 +26,7 @@
  *     ammo         — payload / weapon used.
  *     stream       — stream URL or `---` placeholder.
  *     result       — outcome free text. Format convention is
- *                    "Тип (деталі)", e.g. "Ураження (знищення антени)";
- *                    only the part before "(" drives categorisation
- *                    in `result-mapping.js`.
+ *                    "Тип (деталі)", e.g. "Ураження (знищення антени)".
  *
  *   Why a single canonical text builder:
  *     - copy-to-clipboard, shared text on Telegram, the journal card view —
@@ -62,9 +60,7 @@
  *     ammo         — боєприпас / зброя.
  *     stream       — URL стріму або плейсхолдер `---`.
  *     result       — текст результату. Конвенція — «Тип (деталі)»,
- *                    наприклад «Ураження (знищення антени)»; лише
- *                    частина до «(» визначає категорію в
- *                    `result-mapping.js`.
+ *                    наприклад «Ураження (знищення антени)».
  *
  *   Чому єдиний канонічний будівельник тексту:
  *     - копіювання у буфер, шеринг у Telegram, картка журналу — усе

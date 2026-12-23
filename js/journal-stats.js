@@ -7,7 +7,6 @@
  */
 
 import { normalizeFields } from "./report-format.js";
-import { mapResultToCategory } from "./result-mapping.js";
 import { isoToDdMmYyyy } from "./date-utils.js";
 
 /**
@@ -40,7 +39,7 @@ export function computeStats(reports) {
     if (f.drone) inc(drones, f.drone);
     if (f.ammo) inc(ammo, f.ammo);
     if (f.missionType) inc(missionTypes, f.missionType);
-    if (f.result) inc(results, mapResultToCategory(f.result));
+    if (f.result) inc(results, f.result);
   }
 
   return { total: reports.length, drones, ammo, missionTypes, results, allTexts };
