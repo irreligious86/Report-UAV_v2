@@ -348,6 +348,13 @@ export async function initJournalScreen() {
       void renderForSelectedPeriod();
     };
   }
+  const btnRevert = $("btnJournalRevert");
+  if (btnRevert) {
+    btnRevert.onclick = () => {
+      applySharedFilterToInputs();
+      syncApplyButton();
+    };
+  }
   for (const id of PERIOD_INPUT_IDS) {
     const el = $(id);
     el?.addEventListener("input", syncApplyButton);
@@ -428,8 +435,8 @@ export function onJournalScreenShown() {
 const PERIOD_INPUT_IDS = ["journalFrom", "journalTo", "journalTimeFrom", "journalTimeTo"];
 
 /**
- * EN: «Застосувати» is enabled only while the inputs differ from the applied period.
- * UA: «Застосувати» активна лише поки поля відрізняються від застосованого періоду.
+ * EN: «Застосувати» and «revert» are enabled only while the inputs differ from the applied period.
+ * UA: «Застосувати» і «повернути» активні лише поки поля відрізняються від застосованого періоду.
  */
 function syncApplyButton() {
   const btn = $("btnJournalApply");
@@ -441,8 +448,11 @@ function syncApplyButton() {
     fromTime: formatUiTime(($("journalTimeFrom")?.value || "").trim()),
     toTime: formatUiTime(($("journalTimeTo")?.value || "").trim()),
   };
-  btn.disabled =
+  const unchanged =
     cur.fromDate === p.fromDate && cur.toDate === p.toDate && cur.fromTime === p.fromTime && cur.toTime === p.toTime;
+  btn.disabled = unchanged;
+  const revert = $("btnJournalRevert");
+  if (revert instanceof HTMLButtonElement) revert.disabled = unchanged;
 }
 
 function applySharedFilterToInputs() {

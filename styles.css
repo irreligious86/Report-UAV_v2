@@ -199,6 +199,19 @@ button:active {
     0 0 6px rgba(85, 243, 255, 0.35);
 }
 
+.journal-apply-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.btn-revert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+}
+
 .btn-apply:disabled {
   opacity: 0.4;
   box-shadow: none;

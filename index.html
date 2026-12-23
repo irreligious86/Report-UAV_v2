@@ -190,9 +190,18 @@ readonly></textarea>
 Час завершення (за «Час ураження/втрати»):
 </label>
 
+<div class="journal-apply-row">
 <button class="btn btn-apply" type="button" id="btnJournalApply" disabled>
 Застосувати
 </button>
+<button class="btn btn-apply btn-revert" type="button" id="btnJournalRevert" disabled
+        title="Повернути як було" aria-label="Повернути як було">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/>
+</svg>
+</button>
+</div>
 
 <div class="journal-filter-count" id="journalFilterCount" aria-live="polite"></div>
 
@@ -640,7 +649,7 @@ aria-label="Звіти у періоді"
 <summary class="help-sub-summary">Фільтр періоду</summary>
 <div class="help-sub-body">
 <p class="help-kicker"><em>Фільтр періоду</em></p>
-<p>Дата «від / до» у форматі <strong>ДД.ММ.РРРР</strong>, час «від / до» — <strong>ГГ:ХХ</strong> (24 години). Фільтр будується зі структурованих полів звіту: <strong>дата місії</strong> та <strong>час ураження/втрати</strong> (не з «ручного» парсингу довільного тексту). При відкритті екрана журналу період за замовчуванням скидається на <strong>сьогодні з 00:00 до моменту відкриття екрана</strong>. Кнопка «Застосувати» стає активною, щойно ви змінили дату чи час, і застосовує нові умови; лічильник «Відібрано звітів: N із M» показує, скільки записів потрапило під фільтр порівняно з усім архівом.</p>
+<p>Дата «від / до» у форматі <strong>ДД.ММ.РРРР</strong>, час «від / до» — <strong>ГГ:ХХ</strong> (24 години). Фільтр будується зі структурованих полів звіту: <strong>дата місії</strong> та <strong>час ураження/втрати</strong> (не з «ручного» парсингу довільного тексту). При відкритті екрана журналу період за замовчуванням скидається на <strong>сьогодні з 00:00 до моменту відкриття екрана</strong>. Кнопка «Застосувати» стає активною, щойно ви змінили дату чи час, і застосовує нові умови; кнопка зі стрілкою поруч повертає поля як було; лічильник «Відібрано звітів: N із M» показує, скільки записів потрапило під фільтр порівняно з усім архівом.</p>
 </div>
 </details>
 
