@@ -53,10 +53,11 @@ import { syncDateInputToUiFormat } from "./date-utils.js";
 import { syncNativePickerFromDisplay } from "./ui-native-datetime.js";
 import { onMapScreenShown, resetMapLayout } from "./screens/map.js";
 import { resetJournalListLayout, onJournalScreenShown } from "./screens/journal.js";
+import { onStockScreenShown } from "./screens/stock.js";
 import { LONG_PRESS_MS, APP_VERSION } from "./constants.js";
 
 /** EN: Known screen ids (order matches the menu in `index.html`). UA: Відомі id екранів (порядок відповідає меню в `index.html`). */
-const SCREEN_IDS = ["main", "journal", "data", "map", "settings", "help"];
+const SCREEN_IDS = ["main", "journal", "data", "map", "settings", "stock", "help"];
 
 /** EN: Currently active screen id. UA: Поточний активний екран. */
 let currentScreenId = "main";
@@ -212,6 +213,9 @@ export function navigateTo(screenId) {
       case "settings":
         titleEl.textContent = "Налаштування списків";
         break;
+      case "stock":
+        titleEl.textContent = "Склад";
+        break;
       case "help":
         titleEl.textContent = "Довідка та контакти";
         break;
@@ -229,6 +233,10 @@ export function navigateTo(screenId) {
 
   if (currentScreenId === "journal") {
     onJournalScreenShown();
+  }
+
+  if (currentScreenId === "stock") {
+    onStockScreenShown();
   }
 
   if (currentScreenId === "map") {

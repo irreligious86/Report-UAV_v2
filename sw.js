@@ -64,6 +64,7 @@ const ASSETS = [
   './js/screens/settings.js',
   './js/screens/map.js',
   './js/screens/help.js',
+  './js/screens/stock.js',
   './js/crypto/legacy-import.js',
   './js/vendor/mgrs.esm.js',
   './js/vendor/Sortable.min.js',

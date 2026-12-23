@@ -383,6 +383,43 @@ aria-label="Звіти у періоді"
 </div>
 
 <!-- Screen 4 (MAP) -->
+<div class="screen screenHidden" id="screen-stock">
+<div class="card">
+<div class="dashboard-tabs">
+<button id="stockTabDrones" class="tab active" type="button">Дрони</button>
+<button id="stockTabAmmo" class="tab" type="button">Боєприпаси</button>
+</div>
+<p class="stock-hint">«Прихід» — додати, «Переоблік» — вказати точну кількість, «Корекція» — виправити з причиною. Торкніться назви — історія. «Готово» списує 1 дрон і кожен боєприпас автоматично.</p>
+<div id="stockList" class="stock-list"></div>
+<section id="stockOffstock" class="stock-offstock" hidden>
+<h3>Використано поза складом</h3>
+<p class="stock-hint">Цих позицій немає на складі — вони не списались. Якщо назву вказано з помилкою, прив'яжіть до правильної позиції.</p>
+<div id="stockOffstockList"></div>
+</section>
+</div>
+</div>
+
+<dialog id="stockDialog" class="stock-dialog" aria-labelledby="stockDialogTitle">
+<form method="dialog" class="stock-dialog-inner" id="stockDialogForm">
+<div class="stock-dialog-title" id="stockDialogTitle"></div>
+<div class="stock-dialog-sub" id="stockDialogSub"></div>
+<label id="stockDialogQtyLabel">Кількість
+<input id="stockDialogQty" inputmode="numeric" autocomplete="off" />
+</label>
+<label id="stockDialogReasonLabel" hidden>Причина
+<input id="stockDialogReason" autocomplete="off" />
+</label>
+<label id="stockDialogChoiceLabel" hidden>Позиція складу
+<select id="stockDialogChoice"></select>
+</label>
+<div class="stock-dialog-error" id="stockDialogError" role="alert"></div>
+<div class="confirm-dialog-actions">
+<button type="button" class="btn" id="stockDialogCancel">Скасувати</button>
+<button type="submit" class="btn btn-apply" id="stockDialogOk">Зберегти</button>
+</div>
+</form>
+</dialog>
+
 <div class="screen screenHidden" id="screen-map">
 
 <div class="card map-screen-card">
@@ -1084,6 +1121,14 @@ type="button"
 data-screen="settings"
 >
 Налаштування списків
+</button>
+
+<button
+class="screen-menu-item"
+type="button"
+data-screen="stock"
+>
+Склад
 </button>
 
 <button

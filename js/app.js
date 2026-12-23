@@ -21,6 +21,7 @@ import { initDataScreen } from "./screens/data.js";
 import { initSettingsScreen } from "./screens/settings.js";
 import { initMapScreen } from "./screens/map.js";
 import { initHelpScreen } from "./screens/help.js";
+import { initStockScreen } from "./screens/stock.js";
 import { initNavigation } from "./navigation.js";
 import { initPwaInstall } from "./pwa-install.js";
 import { initPwaUpdate } from "./pwa-update.js";
@@ -67,6 +68,7 @@ async function initApp() {
   await step("журнал", initJournalScreen);
   await step("дані", initDataScreen);
   await step("списки", initSettingsScreen);
+  await step("склад", initStockScreen);
   await step("карта", initMapScreen);
   await step("навігація", initNavigation);
   await step("довідка", initHelpScreen);
