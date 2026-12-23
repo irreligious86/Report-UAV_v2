@@ -160,6 +160,29 @@ import {
 } from "./sync-service.js";
 
 import { emitReportsChanged } from "./events.js";
+import * as stock from "./stock-actions.js";
+import * as logger from "./logger.js";
+
+/** EN: Result of the last create's stock write-off. UA: Результат списання при останньому створенні. */
+let lastStockResult = { offstock: [] };
+
+/** @returns {{ offstock: string[] }} */
+export function getLastStockResult() {
+  return lastStockResult;
+}
+
+/**
+ * EN: Runs a stock step; a stock failure never breaks report saving.
+ * UA: Виконує крок складу; збій складу ніколи не ламає збереження звіту.
+ */
+async function safeStock(label, fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    logger.error(`stock: ${label} failed`, err);
+    return null;
+  }
+}
 
 /**
  * EN: Re-export so UI screens can read status constants without importing
@@ -263,6 +286,7 @@ export async function createAndStoreReport(fields) {
 
   const r = createReport(fields, { syncStatus, sendAfter });
   await reportsStore.putReport(r);
+  lastStockResult = (await safeStock("write-off", () => stock.applyReportWriteoffs(r))) || { offstock: [] };
   emitReportsChanged();
 
   // Спочатку enqueue, потім drain — інакше processSyncQueue() встигає відпрацювати
@@ -391,6 +415,7 @@ export async function updateReportFieldsDraft(reportId, fields) {
   }
   const next = applyFieldsUpdate(prev, fields, {});
   await reportsStore.putReport(next);
+  await safeStock("resync", () => stock.resyncReportWriteoffs(prev, next));
   emitReportsChanged();
 }
 
@@ -424,6 +449,7 @@ export async function applyCorrectionAfterSent(reportId, fields) {
     locked: false,
   });
   await reportsStore.putReport(next);
+  await safeStock("resync", () => stock.resyncReportWriteoffs(prev, next));
   emitReportsChanged();
 }
 
@@ -440,6 +466,7 @@ export async function deleteReportsByIds(ids) {
   await reportsStore.deleteReportsByIds(ids);
   for (const id of ids) {
     await queueStore.removeQueueItemsForReport(id);
+    await safeStock("reverse", () => stock.reverseReportWriteoffs(id));
   }
   emitReportsChanged();
 }

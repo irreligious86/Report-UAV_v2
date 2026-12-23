@@ -19,10 +19,7 @@ export function openStockDb() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
       const req = indexedDB.open(STOCK_DB_NAME, STOCK_DB_VERSION);
-      req.onerror = () => {
-        dbPromise = null;
-        reject(req.error || new Error("Stock DB open failed"));
-      };
+      req.onerror = () => reject(req.error || new Error("Stock DB open failed"));
       req.onsuccess = () => resolve(req.result);
       req.onupgradeneeded = () => {
         const db = req.result;
@@ -32,6 +29,9 @@ export function openStockDb() {
           s.createIndex("reportId", "reportId");
         }
       };
+    }).catch((err) => {
+      dbPromise = null; // EN: retry on next call. UA: повторити при наступному виклику.
+      throw err;
     });
   }
   return dbPromise;

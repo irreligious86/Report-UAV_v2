@@ -78,7 +78,8 @@ import {
   isoToDDMMYYYY,
 } from "./utils.js";
 import { saveCounterMaybe } from "./counter.js";
-import { createAndStoreReport } from "./report-actions.js";
+import { createAndStoreReport, getLastStockResult } from "./report-actions.js";
+import { showToast } from "./toast.js";
 import { collectFieldsFromMainForm, buildReportText } from "./report-format.js";
 import { copyText } from "./clipboard.js";
 import { updateEmptyHighlights } from "./config.js";
@@ -165,6 +166,8 @@ async function doGenerate_() {
 
   // Persist to IndexedDB; sync queue / immediate send handled inside
   await createAndStoreReport(fields);
+  const { offstock } = getLastStockResult();
+  if (offstock.length) showToast(`Не на складі: ${offstock.join(", ")} — див. «Склад»`, { error: true });
 
   // Advance counter and reset date AFTER successful save
   advanceCrewCounterAfterSnapshot_(fields);
