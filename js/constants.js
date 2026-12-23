@@ -16,7 +16,7 @@
  *     `index.html` (перевіряє `npm run verify`). На реліз — підняти
  *     `CACHE_NAME` у `sw.js`.
  */
-export const APP_VERSION = "2.1";
+export const APP_VERSION = "2.2";
 
 /** EN: Relative URL of list defaults (drones, results, …). UA: Відносний URL списків за замовчуванням. */
 export const CONFIG_URL = "./config.json";
