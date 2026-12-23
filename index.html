@@ -683,7 +683,7 @@ aria-label="Звіти у періоді"
 <div class="help-sub-body">
 <p class="help-kicker"><em>Видалення записів із історії:</em></p>
 <p class="help-bullets">
-• <strong>Один звіт</strong> — червона іконка <strong>кошика</strong> на картці у вкладці «Журнал» (остання в ряду, за роздільником). Доступна для звіту в будь-якому статусі. Так само один запис можна видалити на <strong>карті</strong> в картці звіту.
+• <strong>Один звіт</strong> — червона іконка <strong>кошика</strong> на картці у вкладці «Журнал» (остання в ряду, за роздільником). Доступна для звіту в будь-якому статусі. З <strong>карти</strong> кнопка «Відкрити в журналі» переносить прямо до потрібної картки.
 </p>
 <p class="help-callout help-callout--action"><strong>Подвійне підтвердження.</strong> Видалення звіту проходить <strong>два кроки</strong>: спочатку показано, що саме буде видалено (для одного звіту — його текст), потім окреме запитання «Ви впевнені?». На другому кроці кнопки міняються місцями, а кнопка підтвердження вмикається з невеликою затримкою — випадковий подвійний тап нічого не видалить. Видалення стосується лише цього пристрою: рядок, уже записаний у Google Таблицю, лишається там.</p>
 </div>
@@ -822,7 +822,7 @@ aria-label="Звіти у періоді"
   <div class="help-marker-row"><span class="help-marker help-marker--many">6+</span><span>6 і більше — помаранчевий кластер</span></div>
 </div>
 
-<p class="help-subblock"><strong class="help-subblock-label">Перегляд на карті.</strong> Клік по одиночному маркеру відкриває картку з повним текстом, діями «Копіювати», «Поділитися» та малою кнопкою видалення з іконкою кошика. Клік по груповому маркеру відкриває список місій у точці (новіші зверху); зі списку можна перейти до картки звіту. «Назад» повертає до списку, «✕» закриває оверлей.</p>
+<p class="help-subblock"><strong class="help-subblock-label">Перегляд на карті.</strong> Клік по одиночному маркеру відкриває картку з повним текстом і кнопкою «Відкрити в журналі» — вона переносить до цього звіту в журналі, де його можна редагувати, поділитися ним або видалити. Клік по груповому маркеру відкриває список місій у точці (новіші зверху); зі списку можна перейти до картки звіту. «Назад» повертає до списку, «✕» закриває оверлей.</p>
 
 <p>У правому верхньому куті зони карти — кнопка <strong>розгортання на весь екран</strong> вікна застосунку (під заголовок «Звіт по БПЛА»); у розгорнутому режимі та ж кнопка <strong>згортає</strong> назад. Перехід на інший екран з меню також збирає карту з повноекранного режиму. Завантаження тайлів потребує мережі; офлайн доступні лише вже переглянуті фрагменти карти.</p>
 </div>
@@ -1202,23 +1202,13 @@ data-screen-menu-close
     <div class="map-overlay-subtitle map-report-subtitle" id="mapReportSubtitle"></div>
 
     <div class="map-report-actions">
-      <div class="map-report-actions-primary">
-        <button class="btn" type="button" id="mapReportCopyBtn">Копіювати</button>
-        <button class="btn" type="button" id="mapReportShareBtn">Поділитися</button>
-      </div>
-      <button
-        class="map-report-delete-icon"
-        type="button"
-        id="mapReportDeleteBtn"
-        title="Видалити звіт з архіву"
-        aria-label="Видалити звіт з архіву"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 6h18"/>
-          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
-          <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-          <path d="M10 11v7M14 11v7"/>
+      <button class="btn map-report-open-journal" type="button" id="mapReportOpenJournalBtn"
+              title="Відкрити цей звіт у журналі — там можна редагувати, поділитися або видалити">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M8 8h6M8 12h6M8 16h4"/><path d="M18 9h2v11h-2"/>
         </svg>
+        <span>Відкрити в журналі</span>
       </button>
     </div>
 

@@ -432,6 +432,34 @@ export function onJournalScreenShown() {
   void renderForSelectedPeriod();
 }
 
+/**
+ * EN: Shows one report in the journal list: period set to the report's day
+ *     (up to now for today), cards tab, card scrolled into view and highlighted.
+ * UA: Показує один звіт у журналі: період — день звіту (для сьогодні — до
+ *     поточного моменту), вкладка карток, картку прокручено й підсвічено.
+ * @param {string} reportId
+ */
+export async function focusReportInJournal(reportId) {
+  const report = await getReport(reportId);
+  if (!report) {
+    showToast("Звіт не знайдено в журналі.", { error: true });
+    return;
+  }
+  const f = normalizeFields(report.fields);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(f.date || "") ? f.date : getDefaultPeriodFilter().fromDate;
+  const def = getDefaultPeriodFilter();
+  savePeriodFilter({ fromDate: day, toDate: day, fromTime: "00:00", toTime: day === def.toDate ? def.toTime : "23:59" });
+  applySharedFilterToInputs();
+  syncApplyButton();
+  $("tabJournal")?.click();
+  await renderForSelectedPeriod();
+  const card = document.querySelector(`.journal-card[data-report-id="${CSS.escape(reportId)}"]`);
+  if (!card) return;
+  card.classList.add("is-focused");
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => card.classList.remove("is-focused"), 4000);
+}
+
 const PERIOD_INPUT_IDS = ["journalFrom", "journalTo", "journalTimeFrom", "journalTimeTo"];
 
 /**
@@ -480,7 +508,11 @@ function saveCurrentInputsToSharedFilter() {
   });
 }
 
+/** EN: Latest render wins; older in-flight renders are dropped. UA: Перемагає останній рендер; старі незавершені відкидаються. */
+let renderSeq = 0;
+
 async function renderForSelectedPeriod() {
+  const seq = ++renderSeq;
   const period = loadPeriodFilter();
   const fromIso = period.fromDate || "";
   const toIso = period.toDate || "";
@@ -494,6 +526,7 @@ async function renderForSelectedPeriod() {
 
   const searchRaw = (($("journalSearch")?.value) || "").trim();
   const reports = await listReports();
+  if (seq !== renderSeq) return;
 
   if (archiveEl) {
     archiveEl.textContent = `Архів (IndexedDB, v2): ${reports.length} з ${REPORTS_LIMIT} звітів.`;
@@ -542,6 +575,7 @@ async function renderForSelectedPeriod() {
 
     const card = document.createElement("div");
     card.className = "journal-card";
+    card.dataset.reportId = item.id;
 
     // ── Header: status dot + summary ──
     const head = document.createElement("div");

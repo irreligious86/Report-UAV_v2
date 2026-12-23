@@ -52,7 +52,7 @@ import { $, refreshMissionDateForNewDay } from "./utils.js";
 import { syncDateInputToUiFormat } from "./date-utils.js";
 import { syncNativePickerFromDisplay } from "./ui-native-datetime.js";
 import { onMapScreenShown, resetMapLayout } from "./screens/map.js";
-import { resetJournalListLayout, onJournalScreenShown } from "./screens/journal.js";
+import { resetJournalListLayout, onJournalScreenShown, focusReportInJournal } from "./screens/journal.js";
 import { onStockScreenShown } from "./screens/stock.js";
 import { LONG_PRESS_MS, APP_VERSION } from "./constants.js";
 
@@ -77,6 +77,13 @@ let menuElement = null;
  *     під час старту.
  */
 export function initNavigation() {
+  window.addEventListener("openReportInJournal", (e) => {
+    const id = e?.detail?.id;
+    if (!id) return;
+    navigateTo("journal");
+    void focusReportInJournal(id);
+  });
+
   const titleEl = $("title");
   const menuEl = $("screenMenu");
   const backdropEl = $("screenMenuBackdrop");

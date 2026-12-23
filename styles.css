@@ -1114,6 +1114,11 @@ input.ui-time {
   display: none;
 }
 
+.journal-card.is-focused {
+  border-color: rgba(0, 255, 102, 0.9);
+  box-shadow: 0 0 22px rgba(0, 255, 102, 0.35);
+}
+
 .journal-card {
   padding: 12px;
   border: 1px solid var(--stroke);
@@ -2135,54 +2140,16 @@ input.ui-time {
   padding: 10px 14px 0;
 }
 
-.map-report-actions-primary {
-  display: flex;
+.map-report-open-journal {
   flex: 1 1 auto;
-  min-width: 0;
-  gap: 10px;
-}
-
-.map-report-actions-primary .btn {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 46px;
-  font-weight: 800;
-  font-size: 15px;
-}
-
-.map-report-delete-icon {
-  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  min-width: 46px;
-  height: 46px;
-  padding: 0;
-  margin: 0;
-  border-radius: 12px;
-  border: 2px solid rgba(255, 77, 109, 0.65);
-  background: rgba(255, 77, 109, 0.12);
-  color: rgba(255, 120, 140, 0.98);
-  cursor: pointer;
-  box-shadow: var(--shadow-btn);
-  transition: transform 0.1s, border-color 0.15s, background 0.15s;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.map-report-delete-icon:hover {
-  border-color: rgba(255, 77, 109, 0.95);
-  background: rgba(255, 77, 109, 0.2);
-  color: #fff;
-}
-
-.map-report-delete-icon:active {
-  transform: translateY(1px) scale(0.97);
-}
-
-.map-report-delete-icon svg {
-  display: block;
-  pointer-events: none;
+  gap: 8px;
+  min-height: 46px;
+  border-color: rgba(85, 243, 255, 0.45);
+  font-weight: 800;
+  font-size: 15px;
 }
 
 .map-report-content-wrap {
@@ -2239,28 +2206,6 @@ input.ui-time {
   .map-report-actions {
     padding: 8px 10px 0;
     gap: 8px;
-  }
-
-  .map-report-actions-primary {
-    gap: 8px;
-  }
-
-  .map-report-actions-primary .btn {
-    min-height: 46px;
-    font-size: 15px;
-    padding: 12px 10px;
-  }
-
-  .map-report-delete-icon {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    border-radius: 11px;
-  }
-
-  .map-report-delete-icon svg {
-    width: 20px;
-    height: 20px;
   }
 
   .map-report-content-wrap {
