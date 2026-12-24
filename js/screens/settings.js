@@ -307,18 +307,7 @@ function renderItems() {
     const actions = document.createElement("div");
     actions.className = "lists-item-actions";
 
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "listEditBtn";
-    edit.title = "Редагувати";
-    edit.innerHTML = `
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-      </svg>
-    `;
-    edit.onclick = () => startEdit(li, txt, value);
-    actions.appendChild(edit);
+    bindLongPressEdit(txt, () => startEdit(li, txt, value));
 
     const del = document.createElement("button");
     del.type = "button";
@@ -418,6 +407,42 @@ async function removeItem(valueToRemove) {
   }
   const filtered = activeListCopy_().filter((x) => String(x) !== String(valueToRemove));
   commitActiveList_(filtered, "Пункт видалено.");
+}
+
+/**
+ * EN: Long press (~0.5 s) on the item text starts editing; a short tap or a
+ *     finger move (scrolling) does nothing.
+ * UA: Довге натискання (~0,5 с) на тексті пункту вмикає редагування; короткий
+ *     тап чи рух пальця (прокрутка) нічого не роблять.
+ */
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_MOVE_PX = 10;
+
+function bindLongPressEdit(el, onLongPress) {
+  let timer = 0;
+  let x0 = 0;
+  let y0 = 0;
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = 0;
+    el.classList.remove("is-pressing");
+  };
+  el.addEventListener("pointerdown", (e) => {
+    x0 = e.clientX;
+    y0 = e.clientY;
+    cancel();
+    el.classList.add("is-pressing");
+    timer = window.setTimeout(() => {
+      timer = 0;
+      el.classList.remove("is-pressing");
+      onLongPress();
+    }, LONG_PRESS_MS);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > LONG_PRESS_MOVE_PX) cancel();
+  });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(ev, cancel);
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
 /**

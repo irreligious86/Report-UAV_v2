@@ -1657,10 +1657,11 @@ input.ui-time {
 
 .lists-item-text {
   flex: 1;
-  overflow: hidden;
+  min-width: 0;
   color: var(--value);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* EN: Wrap long names instead of cutting them. UA: Довгі назви переносяться, а не обрізаються. */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .lists-item-actions {
@@ -1749,7 +1750,6 @@ input.ui-time {
 }
 
 /* Delete icon button */
-.listEditBtn,
 .listDeleteBtn {
   display: flex;
   align-items: center;
@@ -1764,9 +1764,16 @@ input.ui-time {
   cursor: pointer;
 }
 
-.listEditBtn:hover {
-  background: rgba(85, 243, 255, 0.14);
-  color: var(--label);
+/* EN: Long-press target: no text selection / callout. UA: Ціль довгого натискання: без виділення тексту. */
+.lists-item-text {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: opacity 0.2s ease;
+}
+
+.lists-item-text.is-pressing {
+  opacity: 0.6;
 }
 
 .lists-item-input {
