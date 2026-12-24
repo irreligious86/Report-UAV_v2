@@ -33,6 +33,7 @@ const STORAGE_KEY_PERIOD_FILTER = "uav_period_filter_v2";
  * @property {string} toDate
  * @property {string} fromTime — EN: "HH:MM". / UA: "ГГ:ХХ".
  * @property {string} toTime
+ * @property {boolean} [auto] — EN: default period that follows «now». UA: типовий період, що йде за «зараз».
  */
 
 /**
@@ -50,6 +51,7 @@ export function getDefaultPeriodFilter() {
     toDate: today,
     fromTime: "00:00",
     toTime: `${hh}:${mm}`,
+    auto: true,
   };
 }
 
@@ -72,6 +74,7 @@ export function loadPeriodFilter() {
       toDate: _normalizeDateToISO(parsed?.toDate) || def.toDate,
       fromTime: parsed?.fromTime || def.fromTime,
       toTime: parsed?.toTime || def.toTime,
+      auto: parsed?.auto === true,
     };
   } catch (err) {
     logger.debug("loadPeriodFilter fallback", err);
@@ -92,6 +95,9 @@ export function savePeriodFilter(filter) {
     toDate: _normalizeDateToISO(filter?.toDate) || def.toDate,
     fromTime: filter?.fromTime || def.fromTime,
     toTime: filter?.toTime || def.toTime,
+    // EN: true = default «today until now», refreshed by screens; false = user-chosen.
+    // UA: true = типовий «сьогодні до зараз», екрани його оновлюють; false = обраний користувачем.
+    auto: filter?.auto === true,
   };
   localStorage.setItem(STORAGE_KEY_PERIOD_FILTER, JSON.stringify(normalized));
 }
@@ -155,6 +161,14 @@ export function normalizeDateToISO(dateStr) {
  * @param {{ fields?: import("./report-format.js").ReportFields, createdAt?: string }} report
  * @returns {number|null}
  */
+/**
+ * EN: If the saved period is the automatic one, move it to «today until now».
+ * UA: Якщо збережений період автоматичний — оновити до «сьогодні до зараз».
+ */
+export function refreshAutoPeriodFilter() {
+  if (loadPeriodFilter().auto) savePeriodFilter(getDefaultPeriodFilter());
+}
+
 export function getImpactTimestampForReport(report) {
   if (!report?.fields) return null;
   const ms = getImpactTimestampMs(report.fields);

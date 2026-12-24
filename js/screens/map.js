@@ -70,6 +70,7 @@ import { $, isoToDDMMYYYY } from "../utils.js";
 import { toPoint } from "../vendor/mgrs.esm.js";
 import {
   loadPeriodFilter,
+  refreshAutoPeriodFilter,
   isWithinPeriodFilter,
   getImpactTimestampForReport,
 } from "../filters.js";
@@ -569,6 +570,7 @@ export function initMapScreen() {
  */
 export function onMapScreenShown() {
   if (!map) return;
+  refreshAutoPeriodFilter();
 
   // Leaflet needs a size refresh when map was hidden.
   window.setTimeout(() => {
