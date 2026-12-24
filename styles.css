@@ -3666,3 +3666,36 @@ input.ui-time {
     inset 0 1px 0 rgba(255, 255, 255, 0.03),
     0 3px 10px rgba(0, 0, 0, 0.32);
 }
+
+/* ========================================================= */
+/* «New version» banner (js/pwa-update.js)                   */
+/* ========================================================= */
+
+.pwa-update-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 9000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(0, 255, 102, 0.45);
+  border-radius: 14px;
+  background: rgba(10, 15, 16, 0.97);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  color: var(--value);
+  font-weight: 700;
+}
+
+.pwa-update-banner > span {
+  flex: 1 1 auto;
+}
+
+.pwa-update-banner > .btn {
+  margin-top: 0;
+  min-height: 40px;
+  padding: 6px 14px;
+}

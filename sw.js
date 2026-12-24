@@ -7,7 +7,7 @@
  * UA: У `ASSETS` мають бути всі власні `.js`, які імпортує застосунок. Якщо
  *     модуль відсутній — офлайн може зламатися. Підвищуйте `CACHE_NAME` при змінах.
  */
-const CACHE_NAME = 'uav-report-v39';
+const CACHE_NAME = 'uav-report-v40';
 const ASSETS = [
   './',
   './index.html',
@@ -73,8 +73,14 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
+  // EN: `cache: 'reload'` bypasses the HTTP cache, so a new worker never stores
+  //     files of the previous deploy under the new cache name.
+  // UA: `cache: 'reload'` обходить HTTP-кеш, тож новий воркер не збереже файли
+  //     попереднього релізу під новим іменем кешу.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))
+    )
   );
 });
 
@@ -96,36 +102,26 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/**
+ * EN: Cache-first for EVERYTHING of this origin, the page and app.js included.
+ *     The app always runs as one whole version: the cached one until the user
+ *     applies an update. (Serving index.html / app.js from the network while
+ *     the other modules came from the old cache mixed two versions and broke
+ *     the first launch after every release.)
+ * UA: Cache-first для ВСЬОГО з цього origin, включно зі сторінкою та app.js.
+ *     Застосунок завжди працює як одна ціла версія: кешована, поки користувач
+ *     не застосує оновлення. (Коли index.html / app.js бралися з мережі, а решта
+ *     модулів — зі старого кешу, версії змішувались і перший запуск після
+ *     кожного релізу ламався.)
+ */
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') {
-    event.respondWith(fetch(req));
-    return;
-  }
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) {
-    event.respondWith(fetch(req));
-    return;
-  }
-  const path = url.pathname;
-  const isShell =
-    req.mode === 'navigate' ||
-    path.endsWith('/index.html') ||
-    path.endsWith('/js/app.js');
+  if (req.method !== 'GET') return;
+  if (new URL(req.url).origin !== self.location.origin) return;
 
-  if (isShell) {
+  if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() =>
-          caches.match(req).then((c) => c || caches.match('./index.html'))
-        )
+      caches.match('./index.html').then((c) => c || fetch(req))
     );
     return;
   }

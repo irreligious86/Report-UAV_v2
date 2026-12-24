@@ -67,6 +67,35 @@ function markUpdateReady() {
   if (!navigator.serviceWorker?.controller) return;
   updateReady = true;
   refreshUpdateButton();
+  showUpdateBanner();
+}
+
+/**
+ * EN: A small bar on every screen: «new version — Update». The old version
+ *     keeps working as a whole until the user taps it (or restarts the app).
+ * UA: Невелика плашка на будь-якому екрані: «нова версія — Оновити». Стара
+ *     версія працює цілою, поки користувач не натисне (або не перезапустить).
+ */
+function showUpdateBanner() {
+  if (document.getElementById("pwaUpdateBanner")) return;
+  const bar = document.createElement("div");
+  bar.id = "pwaUpdateBanner";
+  bar.className = "pwa-update-banner";
+  bar.setAttribute("role", "status");
+  const text = document.createElement("span");
+  text.textContent = "Доступна нова версія.";
+  const apply = document.createElement("button");
+  apply.type = "button";
+  apply.className = "btn btn-apply";
+  apply.textContent = "Оновити";
+  apply.onclick = applyWaitingUpdate;
+  const later = document.createElement("button");
+  later.type = "button";
+  later.className = "btn";
+  later.textContent = "Пізніше";
+  later.onclick = () => bar.remove();
+  bar.append(text, apply, later);
+  document.body.appendChild(bar);
 }
 
 /**
