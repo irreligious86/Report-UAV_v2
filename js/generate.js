@@ -166,8 +166,8 @@ async function doGenerate_() {
 
   // Persist to IndexedDB; sync queue / immediate send handled inside
   await createAndStoreReport(fields);
-  const { offstock } = getLastStockResult();
-  if (offstock.length) showToast(`Не на складі: ${offstock.join(", ")} — див. «Склад»`, { error: true });
+  const { created } = getLastStockResult();
+  if (created.length) showToast(`Нова позиція на складі: ${created.join(", ")} (−1). Внесіть прихід у «Склад».`);
 
   // Advance counter and reset date AFTER successful save
   advanceCrewCounterAfterSnapshot_(fields);

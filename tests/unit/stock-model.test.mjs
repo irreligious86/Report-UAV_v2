@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normName, itemKey, splitAmmo, computeBalances, summarizeOffstock } from "../../js/stock-model.js";
+import { normName, itemKey, splitAmmo, computeBalances } from "../../js/stock-model.js";
 
 let n = 0;
 const mv = (type, name, qty, extra = {}) => ({
@@ -35,19 +35,9 @@ test("balances: arrivals, write-offs, recount, undone, offstock", () => {
   assert.equal(computeBalances(ms).get(itemKey("ammo", "ТАБ-1500")).balance, 4);
 
   ms.push(mv("arrival", "ТАБ-1500", 100, { undone: true }));
-  ms.push(mv("offstock", "ТАБ-1500", 1));
   assert.equal(computeBalances(ms).get(itemKey("ammo", "ТАБ-1500")).balance, 4);
 
   const recount = ms.find((m) => m.type === "recount");
   recount.undone = true;
   assert.equal(computeBalances(ms).get(itemKey("ammo", "ТАБ-1500")).balance, 7);
-});
-
-test("summarizeOffstock groups by item with report ids", () => {
-  const ms = [mv("offstock", "Термобарр", 1, { reportId: "a" }), mv("offstock", "термобарр ", 1, { reportId: "b" }),
-    mv("offstock", "Дим", 1, { reportId: "c", undone: true })];
-  const s = summarizeOffstock(ms);
-  assert.equal(s.length, 1);
-  assert.equal(s[0].count, 2);
-  assert.deepEqual(s[0].reportIds, ["a", "b"]);
 });

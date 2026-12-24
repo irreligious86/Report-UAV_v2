@@ -13,7 +13,7 @@
  * @property {"drone"|"ammo"} kind
  * @property {string} name
  * @property {string} itemKey
- * @property {"arrival"|"recount"|"correction"|"writeoff"|"reversal"|"offstock"} type
+ * @property {"arrival"|"recount"|"correction"|"writeoff"|"reversal"} type
  * @property {number} qty — EN: signed delta; for recount — the counted number. UA: зміна зі знаком; для переобліку — пораховане число.
  * @property {string} [reportId]
  * @property {string} [reason]
@@ -48,7 +48,7 @@ function byTime(a, b) {
 export function computeBalances(movements) {
   const out = new Map();
   for (const m of [...movements].sort(byTime)) {
-    if (m.undone || m.type === "offstock") continue;
+    if (m.undone) continue;
     let it = out.get(m.itemKey);
     if (!it) {
       it = { kind: m.kind, name: m.name, balance: 0, lastRecountAt: null };
@@ -62,25 +62,4 @@ export function computeBalances(movements) {
     }
   }
   return out;
-}
-
-/**
- * EN: Active off-stock usage grouped by item, most used first.
- * UA: Чинне використання поза складом, згруповане за позицією, найчастіші першими.
- * @param {Movement[]} movements
- * @returns {Array<{ kind: string, name: string, itemKey: string, count: number, reportIds: string[] }>}
- */
-export function summarizeOffstock(movements) {
-  const groups = new Map();
-  for (const m of [...movements].sort(byTime)) {
-    if (m.type !== "offstock" || m.undone) continue;
-    let g = groups.get(m.itemKey);
-    if (!g) {
-      g = { kind: m.kind, name: m.name, itemKey: m.itemKey, count: 0, reportIds: [] };
-      groups.set(m.itemKey, g);
-    }
-    g.count += m.qty;
-    if (m.reportId) g.reportIds.push(m.reportId);
-  }
-  return [...groups.values()].sort((a, b) => b.count - a.count);
 }

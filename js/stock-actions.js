@@ -1,12 +1,12 @@
 /**
- * EN: Stock operations: arrival, manual write-off and recount, write-offs that follow reports,
- *     off-stock usage and its assignment. Emits `stockChanged` on window.
- * UA: Операції складу: прихід, ручне списання й переоблік, списання, що йдуть за звітами,
- *     використання поза складом і його прив'язка. Шле `stockChanged` у window.
+ * EN: Stock operations: arrival, manual write-off and recount, and write-offs
+ *     that follow reports. Emits `stockChanged` on window.
+ * UA: Операції складу: прихід, ручне списання й переоблік, і списання, що
+ *     йдуть за звітами. Шле `stockChanged` у window.
  * @module stock-actions
  */
 
-import { normName, itemKey, splitAmmo, computeBalances, summarizeOffstock } from "./stock-model.js";
+import { normName, itemKey, splitAmmo, computeBalances } from "./stock-model.js";
 import * as store from "./stock-store.js";
 
 const MANUAL_TYPES = new Set(["arrival", "recount", "correction"]);
@@ -44,18 +44,13 @@ export function listAllMovements() {
 }
 
 /**
- * @returns {Promise<{ items: Array<{kind:string,name:string,itemKey:string,balance:number,lastRecountAt:string|null}>, offstock: ReturnType<typeof summarizeOffstock> }>}
+ * @returns {Promise<{ items: Array<{kind:string,name:string,itemKey:string,balance:number,lastRecountAt:string|null}> }>}
  */
 export async function getStockView() {
   const ms = await store.listMovements();
   const items = [...computeBalances(ms).entries()].map(([key, v]) => ({ itemKey: key, ...v }));
   items.sort((a, b) => a.name.localeCompare(b.name, "uk"));
-  return { items, offstock: summarizeOffstock(ms) };
-}
-
-export async function isStockItem(kind, name) {
-  const key = itemKey(kind, name);
-  return (await store.listMovements()).some((m) => m.itemKey === key && !m.undone && m.type !== "offstock");
+  return { items };
 }
 
 async function balanceOf(kind, name) {
@@ -110,50 +105,42 @@ function activeWriteoffs(ms) {
 }
 
 /**
- * EN: −1 drone and −1 per ammo part. Parts that are not stock items go to off-stock.
- *     Does nothing if the report already has active write-offs or off-stock rows.
- * UA: −1 дрон і −1 на кожну частину боєприпасу. Частини, яких нема на складі, — поза складом.
- *     Нічого не робить, якщо звіт уже має чинні списання чи рядки поза складом.
+ * EN: −1 drone and −1 per ammo part. A name not yet on the stock becomes a new
+ *     position (its balance goes negative). Does nothing if the report already
+ *     has active write-offs.
+ * UA: −1 дрон і −1 на кожну частину боєприпасу. Назва, якої ще нема на складі,
+ *     стає новою позицією (залишок іде в мінус). Нічого не робить, якщо звіт
+ *     уже має чинні списання.
  * @param {{ id: string, fields: { drone?: string, ammo?: string } }} report
- * @returns {Promise<{ offstock: string[] }>}
+ * @returns {Promise<{ created: string[] }>} EN: names new to the stock. UA: нові для складу назви.
  */
 export async function applyReportWriteoffs(report) {
   const all = await store.listMovements();
   const own = all.filter((m) => m.reportId === report.id);
-  if (activeWriteoffs(own).length || own.some((m) => m.type === "offstock" && !m.undone)) return { offstock: [] };
+  if (activeWriteoffs(own).length) return { created: [] };
 
-  const known = new Set(all.filter((m) => !m.undone && m.type !== "offstock").map((m) => m.itemKey));
+  const known = new Set(all.filter((m) => !m.undone).map((m) => m.itemKey));
   const parts = [];
   if (normName(report.fields?.drone)) parts.push(["drone", report.fields.drone]);
   for (const a of splitAmmo(report.fields?.ammo)) parts.push(["ammo", a]);
 
   const ms = [];
-  const offstock = [];
+  const created = [];
   for (const [kind, name] of parts) {
-    if (known.has(itemKey(kind, name))) {
-      ms.push(movement(kind, name, "writeoff", -1, { reportId: report.id }));
-    } else {
-      ms.push(movement(kind, name, "offstock", 1, { reportId: report.id }));
-      offstock.push(normName(name));
-    }
+    if (!known.has(itemKey(kind, name))) created.push(normName(name));
+    ms.push(movement(kind, name, "writeoff", -1, { reportId: report.id }));
   }
   if (ms.length) {
     await store.putMovements(ms);
     emit();
   }
-  return { offstock };
+  return { created };
 }
 
 /** EN: Undo everything a report did to the stock. UA: Скасувати все, що звіт зробив зі складом. */
 export async function reverseReportWriteoffs(reportId) {
   const own = await store.listMovementsForReport(reportId);
-  const ms = [];
-  for (const w of activeWriteoffs(own)) {
-    ms.push(movement(w.kind, w.name, "reversal", -w.qty, { reportId, reverses: w.id }));
-  }
-  for (const o of own) {
-    if (o.type === "offstock" && !o.undone) ms.push({ ...o, undone: true });
-  }
+  const ms = activeWriteoffs(own).map((w) => movement(w.kind, w.name, "reversal", -w.qty, { reportId, reverses: w.id }));
   if (ms.length) {
     await store.putMovements(ms);
     emit();
@@ -164,26 +151,10 @@ export async function reverseReportWriteoffs(reportId) {
 export async function resyncReportWriteoffs(prevReport, nextReport) {
   const same = (a, b) => normName(a).toLowerCase() === normName(b).toLowerCase();
   if (same(prevReport?.fields?.drone, nextReport?.fields?.drone) && same(prevReport?.fields?.ammo, nextReport?.fields?.ammo)) {
-    return { offstock: [] };
+    return { created: [] };
   }
   await reverseReportWriteoffs(nextReport.id);
   return applyReportWriteoffs(nextReport);
-}
-
-/** EN: Off-stock rows of `name` become write-offs of `toName`. UA: Рядки поза складом стають списаннями `toName`. */
-export async function assignOffstock(kind, name, toName) {
-  assertName(toName);
-  const key = itemKey(kind, name);
-  const rows = (await store.listMovements()).filter((m) => m.type === "offstock" && !m.undone && m.itemKey === key);
-  const ms = [];
-  for (const o of rows) {
-    ms.push({ ...o, undone: true });
-    ms.push(movement(kind, toName, "writeoff", -o.qty, { reportId: o.reportId, reason: "assigned" }));
-  }
-  if (ms.length) {
-    await store.putMovements(ms);
-    emit();
-  }
 }
 
 export function exportMovements() {

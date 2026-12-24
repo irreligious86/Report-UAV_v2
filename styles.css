@@ -3511,33 +3511,6 @@ input.ui-time {
   color: var(--muted);
 }
 
-.stock-offstock {
-  margin-top: 18px;
-  padding: 12px;
-  border: 1px solid rgba(255, 77, 109, 0.45);
-  border-radius: 14px;
-}
-
-.stock-offstock h3 {
-  margin: 0;
-  color: var(--danger);
-  font-size: 16px;
-}
-
-.stock-off-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-}
-
-.stock-off-name {
-  flex: 1 1 auto;
-  color: var(--value);
-  font-weight: 700;
-}
-
 .stock-dialog {
   max-width: calc(100vw - 32px);
   width: min(420px, 100%);
@@ -3566,6 +3539,17 @@ input.ui-time {
   margin: 4px 0 10px;
   color: var(--label);
   font-size: 14px;
+}
+
+/* EN: [hidden] must win over label display rules. UA: [hidden] має перемагати display у label. */
+.stock-dialog [hidden] {
+  display: none !important;
+}
+
+.stock-add-new {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
 }
 
 .stock-dialog-error {

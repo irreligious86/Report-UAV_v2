@@ -1,10 +1,8 @@
 /**
  * EN: «Склад» screen — balances per drone / ammo item, manual movements
- *     (arrival, recount) with history and undo, and the
- *     «Використано поза складом» block.
+ *     (arrival, write-off, recount) with history and undo.
  * UA: Екран «Склад» — залишки по дронах / боєприпасах, ручні рухи
- *     (прихід, переоблік) з історією та скасуванням, і блок
- *     «Використано поза складом».
+ *     (прихід, списання, переоблік) з історією та скасуванням.
  * @module screens/stock
  */
 
@@ -15,6 +13,8 @@ import { listReports } from "../report-actions.js";
 import { confirmDeletion } from "../confirm-dialog.js";
 import { showToast } from "../toast.js";
 import * as logger from "../logger.js";
+import { addListItemsFromStock } from "./settings.js";
+import { FORM_TEXT_FIELD_MAX_LENGTH } from "../constants.js";
 
 /** @type {"drone"|"ammo"} */
 let kind = "drone";
@@ -67,19 +67,23 @@ async function reportNumbers() {
 // ── Dialog ───────────────────────────────────────────────────────────
 
 /**
- * @param {{ title: string, sub?: string, qty?: { validate: (n:number)=>string|null }, reason?: string, choices?: string[], okLabel?: string }} opt
+ * @param {{ title: string, sub?: string, name?: boolean, qty?: { validate: (n:number)=>string|null }, reason?: string, choices?: string[], okLabel?: string }} opt
+ *   EN: `name` — show a free-text name field. UA: `name` — показати поле назви.
  *   EN: `reason` — prefilled reason (field shown when set). UA: `reason` — заповнена причина (поле видно, якщо задано).
- * @returns {Promise<{ qty?: number, reason?: string, choice?: string } | null>}
+ * @returns {Promise<{ name?: string, qty?: number, reason?: string, choice?: string } | null>}
  */
 function ask(opt) {
   const d = /** @type {HTMLDialogElement} */ ($("stockDialog"));
   const qty = /** @type {HTMLInputElement} */ ($("stockDialogQty"));
   const choice = /** @type {HTMLSelectElement} */ ($("stockDialogChoice"));
   const reason = /** @type {HTMLInputElement} */ ($("stockDialogReason"));
+  const nameIn = /** @type {HTMLInputElement} */ ($("stockDialogName"));
   const err = $("stockDialogError");
   $("stockDialogTitle").textContent = opt.title;
   $("stockDialogSub").textContent = opt.sub || "";
   $("stockDialogQtyLabel").hidden = !opt.qty;
+  $("stockDialogNameLabel").hidden = !opt.name;
+  nameIn.value = "";
   $("stockDialogChoiceLabel").hidden = !opt.choices;
   $("stockDialogReasonLabel").hidden = opt.reason == null;
   reason.value = opt.reason ?? "";
@@ -105,6 +109,17 @@ function ask(opt) {
     const onSubmit = (e) => {
       e.preventDefault();
       const out = {};
+      if (opt.name) {
+        out.name = normName(nameIn.value);
+        if (!out.name) {
+          err.textContent = "Вкажіть назву.";
+          return;
+        }
+        if (out.name.length > FORM_TEXT_FIELD_MAX_LENGTH) {
+          err.textContent = `Максимум ${FORM_TEXT_FIELD_MAX_LENGTH} символів.`;
+          return;
+        }
+      }
       if (opt.qty) {
         const raw = qty.value.trim().replace("−", "-");
         if (!/^-?\d+$/.test(raw)) {
@@ -127,11 +142,28 @@ function ask(opt) {
     cancel.addEventListener("click", onCancel);
     d.addEventListener("cancel", onCancel);
     d.showModal();
-    (opt.qty ? qty : choice).focus();
+    (opt.name ? nameIn : opt.qty ? qty : choice).focus();
   });
 }
 
 // ── Actions ──────────────────────────────────────────────────────────
+
+async function doAddNew() {
+  const r = await ask({
+    title: kind === "drone" ? "Новий дрон на складі" : "Новий боєприпас на складі",
+    sub: "Назва з'явиться й у «Налаштуваннях списків».",
+    name: true,
+    qty: { validate: (n) => (n > 0 ? null : "Кількість має бути більшою за 0.") },
+    okLabel: "Додати",
+  });
+  if (!r) return;
+  // EN: Reuse the existing spelling if the item is already known. UA: Якщо позиція вже є — беремо її написання.
+  const known = [...listNames(kind), ...(await S.getStockView()).items.filter((i) => i.kind === kind).map((i) => i.name)]
+    .find((n) => itemKey(kind, n) === itemKey(kind, r.name));
+  const name = known || r.name;
+  await S.addArrival(kind, name, r.qty);
+  showToast(`${name}: +${r.qty}`);
+}
 
 async function doArrival(name) {
   const r = await ask({ title: "Прихід", sub: name, qty: { validate: (n) => (n > 0 ? null : "Кількість має бути більшою за 0.") } });
@@ -172,19 +204,6 @@ async function doUndo(m) {
   await S.undoMovement(m.id);
 }
 
-async function doAssign(g) {
-  const choices = [...new Set([...listNames(g.kind), ...(await S.getStockView()).items.filter((i) => i.kind === g.kind).map((i) => i.name)])]
-    .filter((n) => itemKey(g.kind, n) !== g.itemKey);
-  if (!choices.length) {
-    showToast("Спочатку додайте позицію на склад.", { error: true });
-    return;
-  }
-  const r = await ask({ title: "Списати з позиції складу", sub: `«${g.name}» — ${g.count} шт. Яку позицію складу це насправді?`, choices, okLabel: "Списати" });
-  if (!r) return;
-  await S.assignOffstock(g.kind, g.name, r.choice);
-  showToast(`«${g.name}» списано з «${r.choice}»: −${g.count}`);
-}
-
 function guard(fn) {
   return async (...a) => {
     try {
@@ -209,7 +228,7 @@ function renderHistory(key, movements, nums) {
   const box = el("div", "stock-history");
   const reversed = new Set(movements.filter((m) => m.type === "reversal").map((m) => m.reverses));
   const own = movements
-    .filter((m) => m.itemKey === key && m.type !== "offstock")
+    .filter((m) => m.itemKey === key)
     .sort((a, b) => (a.at < b.at ? 1 : -1));
   if (!own.length) box.append(el("div", "stock-history-empty", "Записів ще немає."));
   for (const m of own) {
@@ -217,8 +236,7 @@ function renderHistory(key, movements, nums) {
     const qty = m.type === "recount" ? `= ${m.qty}${m.expected != null ? ` (було ${fmtBalance(m.expected)}, ${fmtQty(m.qty - m.expected)})` : ""}` : fmtQty(m.qty);
     let note = "";
     if (m.reportId) note = nums.get(m.reportId) || "видалений звіт";
-    if (m.reason === "assigned") note += " · списано вручну з «поза складом»";
-    else if (m.reason) note = m.reason;
+    if (m.reason) note = m.reason;
     if (m.undone) note += " · скасовано";
     it.append(el("span", "stock-history-when", fmtWhen(m.at)), el("span", "stock-history-type", TYPE_LABEL[m.type] || m.type), el("span", "stock-history-qty", qty));
     if (note) it.append(el("span", "stock-history-note", note));
@@ -234,10 +252,21 @@ function renderHistory(key, movements, nums) {
   return box;
 }
 
+/** EN: Stock is primary — push its names into «Списки». UA: Склад первинний — додає свої назви у «Списки». */
+function syncListsFromStock(items) {
+  try {
+    addListItemsFromStock("drones", items.filter((i) => i.kind === "drone").map((i) => i.name));
+    addListItemsFromStock("ammo", items.filter((i) => i.kind === "ammo").map((i) => i.name));
+  } catch (err) {
+    logger.error("stock → lists sync failed", err);
+  }
+}
+
 async function render() {
   const list = $("stockList");
   if (!list) return;
   const [view, movements, nums] = await Promise.all([S.getStockView(), S.listAllMovements(), reportNumbers()]);
+  syncListsFromStock(view.items);
   const balances = new Map(view.items.map((i) => [i.itemKey, i]));
   const names = listNames(kind);
   const extra = view.items.filter((i) => i.kind === kind && !names.some((n) => itemKey(kind, n) === i.itemKey)).map((i) => i.name);
@@ -270,23 +299,6 @@ async function render() {
   }
   list.replaceChildren(...rows);
 
-  const offBox = $("stockOffstock");
-  const offList = $("stockOffstockList");
-  const groups = view.offstock.filter((g) => g.kind === kind);
-  offBox.hidden = groups.length === 0;
-  offList.replaceChildren(
-    ...groups.map((g) => {
-      const r = el("div", "stock-off-row");
-      const refs = g.reportIds.map((id) => nums.get(id) || "звіт").join(", ");
-      r.append(el("span", "stock-off-name", `${g.name} — ${g.count} шт.${refs ? ` (${refs})` : ""}`));
-      const b = el("button", "btn", "Списати з…");
-      b.type = "button";
-      b.dataset.act = "assign";
-      b.onclick = guard(() => doAssign(g));
-      r.append(b);
-      return r;
-    })
-  );
 }
 
 function setKind(k) {
@@ -307,10 +319,16 @@ export function initStockScreen() {
   initialized = true;
   $("stockTabDrones")?.addEventListener("click", () => setKind("drone"));
   $("stockTabAmmo")?.addEventListener("click", () => setKind("ammo"));
+  $("stockAddNew")?.addEventListener("click", guard(doAddNew));
   const refresh = () => {
     if (isVisible()) void render().catch((err) => logger.error("stock render failed", err));
   };
-  window.addEventListener("stockChanged", refresh);
+  // EN: Lists follow the stock even when this screen is hidden (e.g. a new name from «Готово»).
+  // UA: Списки йдуть за складом, навіть коли екран прихований (напр. нова назва з «Готово»).
+  window.addEventListener("stockChanged", () => {
+    if (isVisible()) return refresh();
+    void S.getStockView().then((v) => syncListsFromStock(v.items)).catch((err) => logger.error("stock → lists sync failed", err));
+  });
   window.addEventListener("reportsUpdated", refresh);
 }
 

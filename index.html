@@ -394,13 +394,9 @@ aria-label="Звіти у періоді"
 <button id="stockTabDrones" class="tab active" type="button">Дрони</button>
 <button id="stockTabAmmo" class="tab" type="button">Боєприпаси</button>
 </div>
-<p class="stock-hint">Прихід — додати привезене. Списати — прибрати вручну (ремонт, вибух на зльоті тощо). Перерахувати — вказати, скільки є фактично. «Готово» списує саме.</p>
+<p class="stock-hint">Нова позиція — те, чого ще немає на складі (з'явиться і в «Списках»). Прихід — додати привезене. Списати — прибрати вручну (ремонт, вибух на зльоті тощо). Перерахувати — вказати, скільки є фактично. «Готово» списує саме.</p>
+<button class="btn stock-add-new" type="button" id="stockAddNew">+ Нова позиція</button>
 <div id="stockList" class="stock-list"></div>
-<section id="stockOffstock" class="stock-offstock" hidden>
-<h3>Використано поза складом</h3>
-<p class="stock-hint stock-offstock-hint">Використано у звітах, але такої назви немає на складі (не внесли прихід або назва з помилкою). Натисніть «Списати з…» і оберіть правильну позицію.</p>
-<div id="stockOffstockList"></div>
-</section>
 </div>
 </div>
 
@@ -408,6 +404,9 @@ aria-label="Звіти у періоді"
 <form method="dialog" class="stock-dialog-inner" id="stockDialogForm">
 <div class="stock-dialog-title" id="stockDialogTitle"></div>
 <div class="stock-dialog-sub" id="stockDialogSub"></div>
+<label id="stockDialogNameLabel" hidden>Назва
+<input id="stockDialogName" autocomplete="off" maxlength="32" />
+</label>
 <label id="stockDialogQtyLabel">Кількість
 <input id="stockDialogQty" inputmode="numeric" autocomplete="off" />
 </label>

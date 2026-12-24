@@ -164,9 +164,9 @@ import * as stock from "./stock-actions.js";
 import * as logger from "./logger.js";
 
 /** EN: Result of the last create's stock write-off. UA: Результат списання при останньому створенні. */
-let lastStockResult = { offstock: [] };
+let lastStockResult = { created: [] };
 
-/** @returns {{ offstock: string[] }} */
+/** @returns {{ created: string[] }} */
 export function getLastStockResult() {
   return lastStockResult;
 }
@@ -286,7 +286,7 @@ export async function createAndStoreReport(fields) {
 
   const r = createReport(fields, { syncStatus, sendAfter });
   await reportsStore.putReport(r);
-  lastStockResult = (await safeStock("write-off", () => stock.applyReportWriteoffs(r))) || { offstock: [] };
+  lastStockResult = (await safeStock("write-off", () => stock.applyReportWriteoffs(r))) || { created: [] };
   emitReportsChanged();
 
   // Спочатку enqueue, потім drain — інакше processSyncQueue() встигає відпрацювати

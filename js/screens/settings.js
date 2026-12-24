@@ -355,6 +355,44 @@ function removeItem(valueToRemove) {
 }
 
 /**
+ * EN: Stock is the source of truth for drones / ammo: names that exist in
+ *     the stock but not in the list are added to the TOP of the list
+ *     (case and extra spaces ignored). Saves and refreshes the form once.
+ * UA: Склад — першоджерело для дронів / боєприпасів: назви, що є на складі,
+ *     але відсутні у списку, додаються НАГОРУ списку (регістр і зайві
+ *     пробіли не враховуються). Зберігає й оновлює форму один раз.
+ * @param {"drones"|"ammo"} listKey
+ * @param {string[]} names
+ * @returns {number} EN: how many were added. UA: скільки додано.
+ */
+export function addListItemsFromStock(listKey, names) {
+  if (!baseCfg) return 0;
+  const key = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+  const list = Array.isArray(overrides?.lists?.[listKey]) ? [...overrides.lists[listKey]] : [...getList(listKey)];
+  const have = new Set(list.map(key));
+  const fresh = [];
+  for (const n of names) {
+    const v = String(n || "").trim().replace(/\s+/g, " ");
+    if (!v || have.has(key(v))) continue;
+    have.add(key(v));
+    fresh.push(v);
+  }
+  if (!fresh.length) return 0;
+  if (!overrides) overrides = {};
+  if (!overrides.lists) overrides.lists = {};
+  overrides.lists[listKey] = [...fresh.reverse(), ...list];
+  try {
+    saveConfigOverrides(overrides);
+  } catch {
+    /* EN: quota — works until reload. UA: квота — діє до перезапуску. */
+  }
+  rebuildEffectiveLists();
+  applyConfigWithOverrides(baseCfg, overrides);
+  if (activeListKey === listKey) renderItems();
+  return fresh.length;
+}
+
+/**
  * Initializes the settings screen once.
  * Ініціалізує екран налаштувань (одноразово).
  */
