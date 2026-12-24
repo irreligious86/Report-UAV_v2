@@ -67,8 +67,9 @@ async function reportNumbers() {
 // ── Dialog ───────────────────────────────────────────────────────────
 
 /**
- * @param {{ title: string, sub?: string, name?: boolean, qty?: { validate: (n:number)=>string|null }, reason?: string, choices?: string[], okLabel?: string }} opt
- *   EN: `name` — show a free-text name field. UA: `name` — показати поле назви.
+ * @param {{ title: string, sub?: string, name?: boolean, nameValue?: string, suggestions?: string[], qty?: { validate: (n:number)=>string|null }, reason?: string, choices?: string[], okLabel?: string }} opt
+ *   EN: `name` — show a free-text name field (`nameValue` prefill, `suggestions` as a datalist).
+ *   UA: `name` — показати поле назви (`nameValue` — початкове значення, `suggestions` — підказки).
  *   EN: `reason` — prefilled reason (field shown when set). UA: `reason` — заповнена причина (поле видно, якщо задано).
  * @returns {Promise<{ name?: string, qty?: number, reason?: string, choice?: string } | null>}
  */
@@ -83,7 +84,10 @@ function ask(opt) {
   $("stockDialogSub").textContent = opt.sub || "";
   $("stockDialogQtyLabel").hidden = !opt.qty;
   $("stockDialogNameLabel").hidden = !opt.name;
-  nameIn.value = "";
+  nameIn.value = opt.nameValue || "";
+  $("stockNameSuggest").replaceChildren(...(opt.suggestions || []).map((n) => new Option(n, n)));
+  if (opt.suggestions) nameIn.setAttribute("list", "stockNameSuggest");
+  else nameIn.removeAttribute("list");
   $("stockDialogChoiceLabel").hidden = !opt.choices;
   $("stockDialogReasonLabel").hidden = opt.reason == null;
   reason.value = opt.reason ?? "";
@@ -192,23 +196,28 @@ async function doWriteOff(name) {
   showToast(`${name}: −${r.qty}`);
 }
 
-async function doMerge(name) {
-  const choices = [...new Set([...listNames(kind), ...(await S.getStockView()).items.filter((i) => i.kind === kind).map((i) => i.name)])]
+async function doRename(name) {
+  const view = await S.getStockView();
+  const others = [...new Set([...listNames(kind), ...view.items.filter((i) => i.kind === kind).map((i) => i.name)])]
     .filter((n) => itemKey(kind, n) !== itemKey(kind, name));
-  if (!choices.length) {
-    showToast("Немає іншої позиції, з якою об'єднати.", { error: true });
-    return;
-  }
   const r = await ask({
-    title: "Об'єднати з…",
-    sub: `Усе з «${name}» перейде на обрану позицію, а «${name}» зникне зі складу й зі «Списків». Для опечаток.`,
-    choices,
-    okLabel: "Об'єднати",
+    title: "Перейменувати / об'єднати",
+    sub: `Введіть правильну назву для «${name}». Якщо така позиція вже є — усе перейде до неї, а «${name}» зникне зі складу й зі «Списків».`,
+    name: true,
+    nameValue: name,
+    suggestions: others,
+    okLabel: "Зберегти",
   });
   if (!r) return;
-  await S.mergeInto(kind, name, r.choice);
+  if (itemKey(kind, r.name) === itemKey(kind, name)) {
+    showToast("Назва не змінилась.");
+    return;
+  }
+  const existing = others.find((n) => itemKey(kind, n) === itemKey(kind, r.name));
+  const target = existing || r.name;
+  await S.mergeInto(kind, name, target);
   openKey = null;
-  showToast(`«${name}» об'єднано з «${r.choice}»`);
+  showToast(existing ? `«${name}» об'єднано з «${target}»` : `«${name}» перейменовано на «${target}»`);
 }
 
 async function doUndo(m) {
@@ -243,14 +252,8 @@ function el(tag, cls, text) {
   return e;
 }
 
-function renderHistory(key, name, movements, nums) {
+function renderHistory(key, movements, nums) {
   const box = el("div", "stock-history");
-  const merge = el("button", "btn stock-merge", "Об'єднати з…");
-  merge.type = "button";
-  merge.dataset.act = "merge";
-  merge.title = "Якщо це опечатка — перенести все на правильну позицію";
-  merge.onclick = guard(() => doMerge(name));
-  box.append(merge);
   const reversed = new Set(movements.filter((m) => m.type === "reversal").map((m) => m.reverses));
   const own = movements
     .filter((m) => m.itemKey === key)
@@ -310,7 +313,14 @@ async function render() {
       void render();
     };
     const bal = el("span", `stock-row-balance${b && b.balance <= 0 ? " stock-low" : ""}`, b ? fmtBalance(b.balance) : "—");
-    head.append(nameBtn, bal);
+    const ren = el("button", "stock-rename");
+    ren.type = "button";
+    ren.dataset.act = "rename";
+    ren.title = "Перейменувати / об'єднати з іншою позицією";
+    ren.setAttribute("aria-label", ren.title);
+    ren.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+    ren.onclick = guard(() => doRename(name));
+    head.append(nameBtn, ren, bal);
     const acts = el("div", "stock-row-actions");
     for (const [act, label, fn] of [["arrival", "+ Прихід", doArrival], ["writeoff", "− Списати", doWriteOff], ["recount", "= Перерахувати", doRecount]]) {
       const btn = el("button", "btn", label);
@@ -320,7 +330,7 @@ async function render() {
       acts.append(btn);
     }
     row.append(head, acts);
-    if (openKey === key) row.append(renderHistory(key, name, movements, nums));
+    if (openKey === key) row.append(renderHistory(key, movements, nums));
     rows.push(row);
   }
   list.replaceChildren(...rows);

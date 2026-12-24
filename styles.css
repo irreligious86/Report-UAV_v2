@@ -3494,11 +3494,18 @@ input.ui-time {
   font-size: 13px;
 }
 
-.stock-merge {
-  width: 100%;
-  min-height: 38px;
-  margin-bottom: 6px;
-  font-size: 13px;
+.stock-rename {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .stock-history-item {
