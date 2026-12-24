@@ -68,8 +68,8 @@ async function reportNumbers() {
 
 /**
  * @param {{ title: string, sub?: string, name?: boolean, nameValue?: string, suggestions?: string[], qty?: { validate: (n:number)=>string|null }, reason?: string, choices?: string[], okLabel?: string }} opt
- *   EN: `name` — show a free-text name field (`nameValue` prefill, `suggestions` as a datalist).
- *   UA: `name` — показати поле назви (`nameValue` — початкове значення, `suggestions` — підказки).
+ *   EN: `name` — show a free-text name field (`nameValue` prefill, `suggestions` shown as tappable matches).
+ *   UA: `name` — показати поле назви (`nameValue` — початкове значення, `suggestions` — підказки-кнопки).
  *   EN: `reason` — prefilled reason (field shown when set). UA: `reason` — заповнена причина (поле видно, якщо задано).
  * @returns {Promise<{ name?: string, qty?: number, reason?: string, choice?: string } | null>}
  */
@@ -85,9 +85,29 @@ function ask(opt) {
   $("stockDialogQtyLabel").hidden = !opt.qty;
   $("stockDialogNameLabel").hidden = !opt.name;
   nameIn.value = opt.nameValue || "";
-  $("stockNameSuggest").replaceChildren(...(opt.suggestions || []).map((n) => new Option(n, n)));
-  if (opt.suggestions) nameIn.setAttribute("list", "stockNameSuggest");
-  else nameIn.removeAttribute("list");
+  // EN: Own suggestion buttons — a <datalist> popup doesn't show inside a modal on some browsers.
+  // UA: Власні кнопки-підказки — <datalist> у модальному вікні в частині браузерів не показується.
+  const suggestBox = $("stockNameSuggest");
+  const renderSuggest = () => {
+    const q = normName(nameIn.value).toLowerCase();
+    const hits = q ? (opt.suggestions || []).filter((n) => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 8) : [];
+    suggestBox.replaceChildren(
+      ...hits.map((n) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn stock-suggest-item";
+        b.textContent = n;
+        b.onclick = () => {
+          nameIn.value = n;
+          renderSuggest();
+          nameIn.focus();
+        };
+        return b;
+      })
+    );
+  };
+  nameIn.oninput = opt.suggestions ? renderSuggest : null;
+  suggestBox.replaceChildren();
   $("stockDialogChoiceLabel").hidden = !opt.choices;
   $("stockDialogReasonLabel").hidden = opt.reason == null;
   reason.value = opt.reason ?? "";

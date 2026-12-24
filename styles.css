@@ -3613,6 +3613,19 @@ input.ui-time {
   border-color: rgba(0, 255, 102, 0.45);
 }
 
+.stock-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.stock-suggest-item {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
 .stock-add-new {
   width: 100%;
   min-height: 44px;
