@@ -32,9 +32,15 @@
     0 0 0 2px rgba(85, 243, 255, 0.35),
     0 0 22px rgba(85, 243, 255, 0.25);
 
+  /* EN: iOS-like: thin inner hairline, top highlight, soft drop shadow.
+     UA: У стилі iOS: тонка внутрішня лінія, світлий верхній відблиск, м'яка тінь. */
   --shadow-btn:
-    inset 0 0 0 1px rgba(85, 243, 255, 0.15),
-    0 8px 22px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 0.5px rgba(85, 243, 255, 0.12),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+
+  /* EN: Button corner radius (iOS-like, rounder). UA: Радіус кнопок (як в iOS, кругліший). */
+  --radius-btn: 14px;
 
   --radius: 16px;
 }
@@ -154,24 +160,31 @@ textarea {
 }
 
 button {
-  border-radius: 12px;
-  border: 1px solid rgba(85, 243, 255, 0.28);
-  background: linear-gradient(180deg, rgba(18, 32, 34, 0.95), rgba(10, 15, 16, 0.7));
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(85, 243, 255, 0.2);
+  background: linear-gradient(180deg, rgba(22, 36, 38, 0.82), rgba(10, 15, 16, 0.62));
   color: var(--label);
-  font-weight: 700;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   cursor: pointer;
   box-shadow: var(--shadow-btn);
-  transition: transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.18s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
 button:active {
-  transform: translateY(2px) scale(0.98);
+  transform: scale(0.97);
+  opacity: 0.82;
 }
 
 .btnSmall {
   padding: 6px 10px;
   font-size: 13px;
-  border-radius: 10px;
+  border-radius: 11px;
 }
 
 /* ========================================================= */
@@ -181,8 +194,8 @@ button:active {
 .btn-apply {
   margin-top: 8px;
   padding: 10px 18px;
-  border: 1px solid rgba(0, 255, 102, 0.55);
-  border-radius: 14px;
+  border: 1px solid rgba(0, 255, 102, 0.45);
+  border-radius: var(--radius-btn);
   background: linear-gradient(180deg, rgba(0, 255, 102, 0.18), rgba(0, 0, 0, 0.5));
   color: var(--value);
   font-weight: 800;
@@ -219,7 +232,7 @@ button:active {
 }
 
 .btn-apply:active {
-  transform: translateY(2px) scale(0.97);
+  transform: scale(0.97);
   box-shadow: 0 0 12px rgba(0, 255, 102, 0.25);
 }
 
@@ -693,11 +706,11 @@ input.ui-time {
 .tab {
   flex: 1;
   padding: 10px 12px;
-  border: 1px solid rgba(85, 243, 255, 0.28);
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(18, 32, 34, 0.95), rgba(10, 15, 16, 0.7));
+  border: 1px solid rgba(85, 243, 255, 0.2);
+  border-radius: var(--radius-btn);
+  background: linear-gradient(180deg, rgba(22, 36, 38, 0.82), rgba(10, 15, 16, 0.62));
   color: var(--label);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow-btn);
 }
@@ -3457,6 +3470,7 @@ input.ui-time {
   padding: 4px 0;
   border: 0;
   background: none;
+  box-shadow: none;
   color: var(--value);
   font: inherit;
   font-weight: 700;
