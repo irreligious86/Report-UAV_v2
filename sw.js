@@ -70,6 +70,13 @@ const ASSETS = [
   './js/crypto/legacy-import.js',
   './js/vendor/mgrs.esm.js',
   './js/vendor/Sortable.min.js',
+  './js/vendor/leaflet/leaflet.js',
+  './js/vendor/leaflet/leaflet.css',
+  './js/vendor/leaflet/images/layers.png',
+  './js/vendor/leaflet/images/layers-2x.png',
+  './js/vendor/leaflet/images/marker-icon.png',
+  './js/vendor/leaflet/images/marker-icon-2x.png',
+  './js/vendor/leaflet/images/marker-shadow.png',
 ];
 
 self.addEventListener('install', (event) => {

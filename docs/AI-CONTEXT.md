@@ -112,7 +112,7 @@ DRAFT → SCHEDULED (delayed) → QUEUED → SENDING → SENT [→ locked]
 
 - **mgrs 2.1.0** — локальна копія `js/vendor/mgrs.esm.js` (статичний import у `map.js`)
 - **Sortable.js 1.15.2** — локальна копія `js/vendor/Sortable.min.js` (`<script>` в index.html → `window.Sortable`)
-- **Leaflet 1.9.4** — CDN (unpkg): CSS `<link>` + `<script>` в index.html → `window.L`; без мережі карта просто не ініціалізується
+- **Leaflet 1.9.4** — локальна копія `js/vendor/leaflet/` (JS, CSS, images), кешується service worker; `<link>` + `<script>` в index.html → `window.L`. Тайли карти все одно потребують мережі.
 
 Усе, без чого застосунок не стартує, лежить локально і кешується Service Worker-ом. **Не додавати статичних `import` з CDN** — без мережі впаде весь граф модулів і застосунок не запуститься.
 
