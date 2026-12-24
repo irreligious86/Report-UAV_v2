@@ -373,6 +373,9 @@ export function initStockScreen() {
     void S.getStockView().then((v) => syncListsFromStock(v.items)).catch((err) => logger.error("stock → lists sync failed", err));
   });
   window.addEventListener("reportsUpdated", refresh);
+  window.addEventListener("stockFailed", () => {
+    showToast("Звіт збережено, але склад не оновлено. Перевірте залишки вручну.", { error: true });
+  });
 }
 
 export function onStockScreenShown() {

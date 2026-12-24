@@ -180,6 +180,11 @@ async function safeStock(label, fn) {
     return await fn();
   } catch (err) {
     logger.error(`stock: ${label} failed`, err);
+    try {
+      window.dispatchEvent(new CustomEvent("stockFailed", { detail: { label } }));
+    } catch {
+      /* non-browser */
+    }
     return null;
   }
 }
