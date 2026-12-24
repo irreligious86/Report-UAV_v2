@@ -52,6 +52,7 @@
  * @module screens/data
  */
 
+import { askInput } from "../input-dialog.js";
 import { $ } from "../utils.js";
 import {
   loadSyncSettings,
@@ -273,12 +274,18 @@ function bindTransferButtons() {
 async function handleExport() {
   try {
     setTransferStatus("Підготовка експорту…");
-    const key1 = promptKey("Введи ключ шифрування для експорту");
-    if (key1 == null) { setTransferStatus("Експорт скасовано."); return; }
-    const key2 = promptKey("Повтори ключ шифрування");
-    if (key2 == null) { setTransferStatus("Експорт скасовано."); return; }
-    if (key1 !== key2) throw new Error("Ключі не співпадають.");
-    const result = await exportEncryptedReports(key1);
+    const keys = await askInput({
+      title: "Ключ шифрування",
+      message: "Без цього ключа файл не відкрити. Запам'ятайте або запишіть його.",
+      fields: [
+        { label: "Ключ", type: "password" },
+        { label: "Повторіть ключ", type: "password" },
+      ],
+      okLabel: "Експортувати",
+      validate: ([a, b]) => (!a ? "Введіть ключ." : a !== b ? "Ключі не співпадають." : null),
+    });
+    if (keys == null) { setTransferStatus("Експорт скасовано."); return; }
+    const result = await exportEncryptedReports(keys[0]);
     setTransferStatus(
       `Експорт завершено. Файл: ${result.fileName}. Записів: ${result.count}.`
     );
@@ -294,9 +301,15 @@ async function handleExport() {
 async function handleImport(file) {
   try {
     setTransferStatus(`Імпорт файлу "${file.name}"…`);
-    const key = promptKey("Введи ключ для розшифрування файлу");
-    if (key == null) { setTransferStatus("Імпорт скасовано."); return; }
-    const result = await importEncryptedReports(file, key);
+    const keys = await askInput({
+      title: "Ключ для розшифрування",
+      message: file.name,
+      fields: [{ label: "Ключ", type: "password" }],
+      okLabel: "Імпортувати",
+      validate: ([a]) => (!a ? "Введіть ключ." : null),
+    });
+    if (keys == null) { setTransferStatus("Імпорт скасовано."); return; }
+    const result = await importEncryptedReports(file, keys[0]);
     setTransferStatus(
       `Імпорт завершено. Було: ${result.before}, у файлі: ${result.imported}, додано: ${result.added}, стало: ${result.after}.`
     );
@@ -330,15 +343,6 @@ function setStatusLine_(id, msg, isError) {
   if (!el) return;
   el.textContent = msg;
   el.classList.toggle("error", !!isError);
-}
-
-/**
- * Prompt for an encryption key.
- * @param {string} message
- * @returns {string|null}
- */
-function promptKey(message) {
-  return window.prompt(message);
 }
 
 /**

@@ -68,6 +68,7 @@
 
 import { $, isoToDDMMYYYY } from "../utils.js";
 import { showToast } from "../toast.js";
+import { askInput } from "../input-dialog.js";
 import { formatUiDateFromIso, parseUiDateToIso, formatUiTime } from "../date-utils.js";
 import {
   bindNativeDatePicker,
@@ -638,15 +639,17 @@ async function trySendWithFeedback(reportId) {
   if (ok) return;
 
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    window.alert(
-      "Немає мережі. Звіт поставлено в чергу; після з’єднання почекайте або натисніть кнопку відправки ще раз."
+    showToast(
+      "Немає мережі. Звіт поставлено в чергу; після з’єднання почекайте або натисніть кнопку відправки ще раз.",
+      { error: true }
     );
     return;
   }
 
   if (!String(settings.appsScriptUrl || "").trim()) {
-    window.alert(
-      "Не збережено URL веб-застосунку Apps Script. Відкрийте «Дані та інтеграція», вставте URL і збережіть. Без цього рядок у Google Таблиці не з’явиться — помаранчевий маркер означає «зміни тільки в телефоні», а не вже в таблиці."
+    showToast(
+      "Не збережено URL веб-застосунку Apps Script. Відкрийте «Дані та інтеграція», вставте URL і збережіть. Без цього рядок у Google Таблиці не з’явиться — помаранчевий маркер означає «зміни тільки в телефоні», а не вже в таблиці.",
+      { error: true }
     );
     return;
   }
@@ -654,22 +657,25 @@ async function trySendWithFeedback(reportId) {
   const after = await getReport(reportId);
 
   if (after?.syncStatus === SYNC_STATUS.ERROR) {
-    window.alert(
-      "Відправка не вдалася. Перевірте URL, доступ скрипта до таблиці та журнал «Виконання» в Apps Script."
+    showToast(
+      "Відправка не вдалася. Перевірте URL, доступ скрипта до таблиці та журнал «Виконання» в Apps Script.",
+      { error: true }
     );
     return;
   }
 
   if (after?.syncStatus === SYNC_STATUS.RESYNC_REQUIRED) {
-    window.alert(
-      "Зміни досі не записані в таблицю. Перевірте інтернет і URL та спробуйте ще раз."
+    showToast(
+      "Зміни досі не записані в таблицю. Перевірте інтернет і URL та спробуйте ще раз.",
+      { error: true }
     );
     return;
   }
 
   if (after?.syncStatus === SYNC_STATUS.QUEUED || after?.syncStatus === SYNC_STATUS.SENDING) {
-    window.alert(
-      "Звіт у черзі або надсилається. Зачекайте кілька секунд; якщо статус не зміниться — перевірте з’єднання."
+    showToast(
+      "Звіт у черзі або надсилається. Зачекайте кілька секунд; якщо статус не зміниться — перевірте з’єднання.",
+      { error: true }
     );
   }
 }
@@ -730,10 +736,15 @@ function appendActionIcons(row, item) {
     mk(IC.clock, "Запланувати", async () => {
       const s = await loadSyncSettings();
       const def = s.sendDelayMinutes ?? 60;
-      const v = window.prompt("Затримка (хв)", String(def));
+      const v = await askInput({
+        title: "Запланувати відправку",
+        message: "Через скільки хвилин надіслати звіт у таблицю?",
+        fields: [{ label: "Затримка (хв)", type: "number", value: String(def) }],
+        okLabel: "Запланувати",
+        validate: ([x]) => (/^\d{1,4}$/.test(String(x).trim()) ? null : "Введіть ціле число хвилин (0–9999)."),
+      });
       if (v == null) return;
-      const n = parseInt(v, 10);
-      await scheduleSend(item.id, Number.isFinite(n) ? n : def);
+      await scheduleSend(item.id, parseInt(v[0], 10));
       await renderForSelectedPeriod();
     });
   } else if (st === SYNC_STATUS.SCHEDULED) {
