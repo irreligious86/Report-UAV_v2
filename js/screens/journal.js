@@ -69,6 +69,7 @@
 import { $, isoToDDMMYYYY } from "../utils.js";
 import { showToast } from "../toast.js";
 import { askInput } from "../input-dialog.js";
+import { getStockView } from "../stock-actions.js";
 import { formatUiDateFromIso, parseUiDateToIso, formatUiTime } from "../date-utils.js";
 import {
   bindNativeDatePicker,
@@ -334,6 +335,9 @@ export async function initJournalScreen() {
   window.addEventListener("reportsUpdated", () => {
     void renderForSelectedPeriod();
   });
+  window.addEventListener("stockChanged", () => {
+    void renderForSelectedPeriod();
+  });
 
   applySharedFilterToInputs();
   bindNativeDatePicker($("journalFrom"));
@@ -542,6 +546,12 @@ async function renderForSelectedPeriod() {
 
   const searchRaw = (($("journalSearch")?.value) || "").trim();
   const reports = await listReports();
+  let stockItems = [];
+  try {
+    stockItems = (await getStockView()).items;
+  } catch {
+    /* EN: no stock section if the stock DB is unavailable. UA: без залишків, якщо склад недоступний. */
+  }
   if (seq !== renderSeq) return;
 
   if (archiveEl) {
@@ -569,7 +579,8 @@ async function renderForSelectedPeriod() {
   });
 
   if (filtered.length === 0) {
-    summaryEl.textContent = "За обраний період звітів не знайдено.";
+    const stockOnly = buildSummaryText(computeStats([]), period, stockItems).split("\n\n").filter((x) => x.startsWith("Залишки"));
+    summaryEl.textContent = ["За обраний період звітів не знайдено.", ...stockOnly].join("\n\n");
     return;
   }
 
@@ -624,7 +635,7 @@ async function renderForSelectedPeriod() {
     cardsEl.appendChild(card);
   }
 
-  summaryEl.textContent = buildSummaryText(stats, period);
+  summaryEl.textContent = buildSummaryText(stats, period, stockItems);
   listedTexts = stats.allTexts;
 }
 

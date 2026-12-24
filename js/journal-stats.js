@@ -48,9 +48,11 @@ export function computeStats(reports) {
  * UA: Побудувати читабельний текст зведення з обчисленої статистики та періоду.
  * @param {{ total: number, drones: Map<string,number>, ammo: Map<string,number>, missionTypes: Map<string,number> }} stats
  * @param {{ fromDate: string, toDate: string, fromTime: string, toTime: string }} period
+ * @param {Array<{ kind: "drone"|"ammo", name: string, balance: number }>} [stockItems]
+ *   EN: current stock balances (not tied to the period). UA: поточні залишки складу (не за період).
  * @returns {string}
  */
-export function buildSummaryText(stats, period) {
+export function buildSummaryText(stats, period, stockItems = []) {
   const fmtDate = (d) =>
     d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? isoToDdMmYyyy(d) : d || "";
   const fmtPeriod = (d, t) => {
@@ -61,18 +63,26 @@ export function buildSummaryText(stats, period) {
   parts.push(`Період: ${fmtPeriod(period.fromDate, period.fromTime)} → ${fmtPeriod(period.toDate, period.toTime)}`);
   parts.push(`Кількість вильотів: ${stats.total}`);
 
-  const block = (label, map) => {
-    if (!map.size) return;
-    const entries = Array.from(map.entries())
+  const lines = (map) =>
+    Array.from(map.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([name, count]) => `- ${name}: ${count}`)
       .join("\n");
-    parts.push(`${label}:\n${entries}`);
-  };
+  const sub = (label, map) => (map.size ? `${label}:\n${lines(map)}` : "");
 
-  block("Бортів", stats.drones);
-  block("Боєприпасів", stats.ammo);
-  block("Типів місій", stats.missionTypes);
+  // EN: What was used in the period. UA: Що відпрацьовано за період.
+  const used = [sub("Бортів", stats.drones), sub("Боєприпасів", stats.ammo)].filter(Boolean);
+  if (used.length) parts.push(`Відпрацьовано:\n${used.join("\n")}`);
+  if (stats.missionTypes.size) parts.push(sub("Типів місій", stats.missionTypes));
+
+  // EN: Current stock, computed automatically. UA: Поточні залишки, пораховані автоматично.
+  const fmtBal = (n) => (n < 0 ? `−${Math.abs(n)}` : String(n));
+  const stockSub = (label, kind) => {
+    const it = stockItems.filter((i) => i.kind === kind).sort((a, b) => a.name.localeCompare(b.name, "uk"));
+    return it.length ? `${label}:\n${it.map((i) => `- ${i.name}: ${fmtBal(i.balance)}`).join("\n")}` : "";
+  };
+  const stock = [stockSub("Дрони", "drone"), stockSub("Боєприпаси", "ammo")].filter(Boolean);
+  if (stock.length) parts.push(`Залишки на складі (зараз):\n${stock.join("\n")}`);
 
   return parts.join("\n\n");
 }
