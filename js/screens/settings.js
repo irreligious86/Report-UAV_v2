@@ -54,6 +54,7 @@
 
 import { $ } from "../utils.js";
 import { confirmDeletion } from "../confirm-dialog.js";
+import { bindLongPress } from "../long-press.js";
 import * as stock from "../stock-actions.js";
 import { itemKey } from "../stock-model.js";
 import {
@@ -307,7 +308,7 @@ function renderItems() {
     const actions = document.createElement("div");
     actions.className = "lists-item-actions";
 
-    bindLongPressEdit(txt, () => startEdit(li, txt, value));
+    bindLongPress(txt, () => startEdit(li, txt, value));
 
     const del = document.createElement("button");
     del.type = "button";
@@ -399,7 +400,7 @@ async function removeItem(valueToRemove) {
   }
   if (onStock && onStock.balance !== 0) {
     const bal = onStock.balance < 0 ? `−${Math.abs(onStock.balance)}` : String(onStock.balance);
-    setStatus(`«${valueToRemove}» є на складі (залишок ${bal}). Видалити можна, коли залишок 0; або на «Складі» об'єднайте її з іншою позицією через ✏️.`);
+    setStatus(`«${valueToRemove}» є на складі (залишок ${bal}). Видалити можна, коли залишок 0; або на «Складі» об'єднайте її з іншою позицією (утримайте палець на назві).`);
     return;
   }
   const ok = await confirmDeletion({
@@ -420,42 +421,6 @@ async function removeItem(valueToRemove) {
   }
   const filtered = activeListCopy_().filter((x) => String(x) !== String(valueToRemove));
   commitActiveList_(filtered, "Пункт видалено.");
-}
-
-/**
- * EN: Long press (~0.5 s) on the item text starts editing; a short tap or a
- *     finger move (scrolling) does nothing.
- * UA: Довге натискання (~0,5 с) на тексті пункту вмикає редагування; короткий
- *     тап чи рух пальця (прокрутка) нічого не роблять.
- */
-const LONG_PRESS_MS = 500;
-const LONG_PRESS_MOVE_PX = 10;
-
-function bindLongPressEdit(el, onLongPress) {
-  let timer = 0;
-  let x0 = 0;
-  let y0 = 0;
-  const cancel = () => {
-    clearTimeout(timer);
-    timer = 0;
-    el.classList.remove("is-pressing");
-  };
-  el.addEventListener("pointerdown", (e) => {
-    x0 = e.clientX;
-    y0 = e.clientY;
-    cancel();
-    el.classList.add("is-pressing");
-    timer = window.setTimeout(() => {
-      timer = 0;
-      el.classList.remove("is-pressing");
-      onLongPress();
-    }, LONG_PRESS_MS);
-  });
-  el.addEventListener("pointermove", (e) => {
-    if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > LONG_PRESS_MOVE_PX) cancel();
-  });
-  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(ev, cancel);
-  el.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
 /**

@@ -13,6 +13,7 @@ import { listReports } from "../report-actions.js";
 import { confirmDeletion } from "../confirm-dialog.js";
 import { showToast } from "../toast.js";
 import * as logger from "../logger.js";
+import { bindLongPress } from "../long-press.js";
 import { addListItemsFromStock, removeListItemsFromStock } from "./settings.js";
 import { FORM_TEXT_FIELD_MAX_LENGTH } from "../constants.js";
 
@@ -332,15 +333,11 @@ async function render() {
       openKey = openKey === key ? null : key;
       void render();
     };
+    // EN: Tap — history; long press — rename / merge (same gesture as in «Списки»).
+    // UA: Тап — історія; довге натискання — перейменувати / об'єднати (як у «Списках»).
+    bindLongPress(nameBtn, guard(() => doRename(name)));
     const bal = el("span", `stock-row-balance${b && b.balance <= 0 ? " stock-low" : ""}`, b ? fmtBalance(b.balance) : "—");
-    const ren = el("button", "stock-rename");
-    ren.type = "button";
-    ren.dataset.act = "rename";
-    ren.title = "Перейменувати / об'єднати з іншою позицією";
-    ren.setAttribute("aria-label", ren.title);
-    ren.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
-    ren.onclick = guard(() => doRename(name));
-    head.append(nameBtn, ren, bal);
+    head.append(nameBtn, bal);
     const acts = el("div", "stock-row-actions");
     for (const [act, label, fn] of [["arrival", "+ Прихід", doArrival], ["writeoff", "− Списати", doWriteOff], ["recount", "= Перерахувати", doRecount]]) {
       const btn = el("button", "btn", label);

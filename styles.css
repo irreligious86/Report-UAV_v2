@@ -1776,6 +1776,16 @@ input.ui-time {
   opacity: 0.6;
 }
 
+.stock-row-name {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.stock-row-name.is-pressing {
+  opacity: 0.6;
+}
+
 .lists-item-input {
   flex: 1;
   min-width: 0;
@@ -3499,20 +3509,6 @@ input.ui-time {
   padding-top: 8px;
   border-top: 1px dashed var(--stroke);
   font-size: 13px;
-}
-
-.stock-rename {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: none;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: none;
-  color: rgba(255, 255, 255, 0.7);
 }
 
 .stock-history-item {
