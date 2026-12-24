@@ -208,6 +208,23 @@ export async function mergeInto(kind, fromName, toName) {
   }
 }
 
+/**
+ * EN: Drops a position whose balance is 0 from the stock (all its movements
+ *     become undone). Refuses any other balance.
+ * UA: Прибирає зі складу позицію з залишком 0 (усі її рухи — скасовані).
+ *     Інший залишок — відмова.
+ */
+export async function removeEmptyPosition(kind, name) {
+  const key = itemKey(kind, name);
+  const all = await store.listMovements();
+  const bal = computeBalances(all).get(key)?.balance ?? 0;
+  if (bal !== 0) throw new Error("Only an empty position can be removed");
+  const own = all.filter((m) => m.itemKey === key && !m.undone);
+  if (!own.length) return;
+  await store.putMovements(own.map((m) => ({ ...m, undone: true })));
+  emit({ removed: [{ kind, name: normName(name) }] });
+}
+
 export function exportMovements() {
   return store.listMovements();
 }

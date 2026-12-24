@@ -395,16 +395,27 @@ async function stockItemFor(value) {
 
 async function removeItem(valueToRemove) {
   const onStock = await stockItemFor(valueToRemove);
-  if (onStock) {
-    setStatus(`«${valueToRemove}» є на складі (залишок ${onStock.balance}). Щоб прибрати, на «Складі» об'єднайте її з іншою позицією.`);
+  if (onStock && onStock.balance !== 0) {
+    const bal = onStock.balance < 0 ? `−${Math.abs(onStock.balance)}` : String(onStock.balance);
+    setStatus(`«${valueToRemove}» є на складі (залишок ${bal}). Видалити можна, коли залишок 0; або на «Складі» об'єднайте її з іншою позицією через ✏️.`);
     return;
   }
   const ok = await confirmDeletion({
     title: "Видалити пункт?",
-    message: `«${valueToRemove}» зникне зі списку. Вже створені звіти не змінюються.`,
-    finalMessage: "Пункт буде видалено зі списку.",
+    message: onStock
+      ? `«${valueToRemove}» зникне зі списку і зі складу (залишок 0). Вже створені звіти не змінюються.`
+      : `«${valueToRemove}» зникне зі списку. Вже створені звіти не змінюються.`,
+    finalMessage: "Пункт буде видалено.",
   });
   if (!ok) return;
+  if (onStock) {
+    try {
+      await stock.removeEmptyPosition(STOCK_KIND[activeListKey], valueToRemove);
+    } catch {
+      setStatus("Не вдалося прибрати позицію зі складу — пункт не видалено.");
+      return;
+    }
+  }
   const filtered = activeListCopy_().filter((x) => String(x) !== String(valueToRemove));
   commitActiveList_(filtered, "Пункт видалено.");
 }
