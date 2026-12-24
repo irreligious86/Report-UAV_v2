@@ -467,6 +467,21 @@ export async function applyCorrectionAfterSent(reportId, fields) {
  *     «Видалити список» у журналі та видалення з картки на мапі.
  * @param {string[]} ids
  */
+/**
+ * EN: Archive cleanup after a backup: removes the reports and their queue
+ *     tasks but does NOT touch the stock (those sorties really happened).
+ * UA: Очищення архіву після бекапу: прибирає звіти та їхні завдання черги,
+ *     але НЕ чіпає склад (ці вильоти справді були).
+ * @param {string[]} ids
+ */
+export async function clearArchiveReports(ids) {
+  await reportsStore.deleteReportsByIds(ids);
+  for (const id of ids) {
+    await queueStore.removeQueueItemsForReport(id);
+  }
+  emitReportsChanged();
+}
+
 export async function deleteReportsByIds(ids) {
   await reportsStore.deleteReportsByIds(ids);
   for (const id of ids) {

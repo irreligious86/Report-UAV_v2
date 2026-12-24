@@ -81,6 +81,7 @@ import { saveCounterMaybe } from "./counter.js";
 import { COUNTER_MAX } from "./constants.js";
 import { createAndStoreReport, getLastStockResult } from "./report-actions.js";
 import { showToast } from "./toast.js";
+import { checkArchiveAfterSave } from "./archive-limit.js";
 import { collectFieldsFromMainForm, buildReportText } from "./report-format.js";
 import { copyText } from "./clipboard.js";
 import { updateEmptyHighlights } from "./config.js";
@@ -169,6 +170,7 @@ async function doGenerate_() {
   await createAndStoreReport(fields);
   const { created } = getLastStockResult();
   if (created.length) showToast(`Нова позиція на складі: ${created.join(", ")} (−1). Внесіть прихід у «Склад».`);
+  void checkArchiveAfterSave().catch(() => {});
 
   // Advance counter and reset date AFTER successful save
   advanceCrewCounterAfterSnapshot_(fields);

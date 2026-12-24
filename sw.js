@@ -41,6 +41,7 @@ const ASSETS = [
   './js/form-draft.js',
   './js/confirm-dialog.js',
   './js/input-dialog.js',
+  './js/archive-limit.js',
   './js/toast.js',
   './js/filters.js',
   './js/date-utils.js',

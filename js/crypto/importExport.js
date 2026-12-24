@@ -319,7 +319,7 @@ function readFileAsText(file) {
  *       - ciphertext (base64) v2-конверта.
  *     Без пароля файл не відновити — це навмисне обмеження.
  * @param {string} passphrase
- * @returns {Promise<{ fileName: string, count: number }>}
+ * @returns {Promise<{ fileName: string, count: number, ids: string[] }>}
  */
 export async function exportEncryptedReports(passphrase) {
   const reports = await listReports();
@@ -340,7 +340,7 @@ export async function exportEncryptedReports(passphrase) {
   const encrypted = await encryptJSON(payload, passphrase);
   const fileName = buildExportFileName();
   downloadTextFile(JSON.stringify(encrypted, null, 2), fileName);
-  return { fileName, count: reports.length };
+  return { fileName, count: reports.length, ids: reports.map((r) => r.id) };
 }
 
 /**
