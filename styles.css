@@ -1339,21 +1339,10 @@ input.ui-time {
   background: rgba(85, 243, 255, 0.14);
   border-color: rgba(85, 243, 255, 0.7);
 }
-/* Danger = delete; always last, set apart from the other actions by a divider */
+/* Danger = delete; always last */
 .card-action-icon.danger {
-  position: relative;
-  margin-left: 8px;
   color: var(--danger);
   border-color: rgba(255, 77, 109, 0.35);
-}
-.card-action-icon.danger::before {
-  content: "";
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: -9px;
-  width: 1px;
-  background: var(--stroke2);
 }
 .card-action-icon.danger:hover,
 .card-action-icon.danger:active {
