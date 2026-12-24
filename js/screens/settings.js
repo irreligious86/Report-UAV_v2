@@ -53,6 +53,9 @@
  */
 
 import { $ } from "../utils.js";
+import { confirmDeletion } from "../confirm-dialog.js";
+import * as stock from "../stock-actions.js";
+import { itemKey } from "../stock-model.js";
 import {
   loadConfig,
   loadConfigOverrides,
@@ -97,9 +100,26 @@ function updateListNewItemMaxLength() {
   }
 }
 
+/** EN: Trim and collapse inner spaces. UA: Обрізати й стиснути пробіли. */
 function normalizeValue(s) {
-  return String(s || "").trim();
+  return String(s || "").trim().replace(/\s+/g, " ");
 }
+
+/** EN: Drop case/space duplicates, keep the first. UA: Прибрати дублікати (регістр/пробіли), лишити перший. */
+function dedupe(list) {
+  const seen = new Set();
+  const out = [];
+  for (const x of list) {
+    const v = normalizeValue(x);
+    if (!v || seen.has(v.toLowerCase())) continue;
+    seen.add(v.toLowerCase());
+    out.push(v);
+  }
+  return out;
+}
+
+/** EN: Stock kind behind a list, if any. UA: Тип складу за списком, якщо є. */
+const STOCK_KIND = { drones: "drone", ammo: "ammo" };
 
 function toLowerSafe(s) {
   return normalizeValue(s).toLowerCase();
@@ -287,6 +307,19 @@ function renderItems() {
     const actions = document.createElement("div");
     actions.className = "lists-item-actions";
 
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "listEditBtn";
+    edit.title = "Редагувати";
+    edit.innerHTML = `
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+      </svg>
+    `;
+    edit.onclick = () => startEdit(li, txt, value);
+    actions.appendChild(edit);
+
     const del = document.createElement("button");
     del.type = "button";
     del.className = "listDeleteBtn";
@@ -299,7 +332,7 @@ function renderItems() {
       </svg>
     `;
     del.onclick = () => {
-      removeItem(value);
+      void removeItem(value);
     };
 
     actions.appendChild(del);
@@ -349,9 +382,90 @@ function addItem(raw) {
   if (ul) ul.scrollTop = 0;
 }
 
-function removeItem(valueToRemove) {
+/** EN: Balance info if a drones/ammo value is on the stock. UA: Дані залишку, якщо пункт є на складі. */
+async function stockItemFor(value) {
+  const kind = STOCK_KIND[activeListKey];
+  if (!kind) return null;
+  try {
+    return (await stock.getStockView()).items.find((i) => i.itemKey === itemKey(kind, value)) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function removeItem(valueToRemove) {
+  const onStock = await stockItemFor(valueToRemove);
+  if (onStock) {
+    setStatus(`«${valueToRemove}» є на складі (залишок ${onStock.balance}). Щоб прибрати, на «Складі» об'єднайте її з іншою позицією.`);
+    return;
+  }
+  const ok = await confirmDeletion({
+    title: "Видалити пункт?",
+    message: `«${valueToRemove}» зникне зі списку. Вже створені звіти не змінюються.`,
+    finalMessage: "Пункт буде видалено зі списку.",
+  });
+  if (!ok) return;
   const filtered = activeListCopy_().filter((x) => String(x) !== String(valueToRemove));
   commitActiveList_(filtered, "Пункт видалено.");
+}
+
+/**
+ * EN: Inline rename: Enter / leaving the field saves, Esc cancels. For drones /
+ *     ammo the stock position is renamed too (the stock is primary).
+ * UA: Перейменування на місці: Enter / вихід із поля — зберегти, Esc — скасувати.
+ *     Для дронів / боєприпасів перейменовується й позиція складу (склад первинний).
+ */
+function startEdit(li, txt, oldValue) {
+  const input = document.createElement("input");
+  input.className = "lists-item-input";
+  input.value = oldValue;
+  if (LIST_KEYS_MAX_32.has(activeListKey)) input.maxLength = FORM_TEXT_FIELD_MAX_LENGTH;
+  txt.replaceWith(input);
+  input.focus();
+  input.select();
+  let done = false;
+
+  const finish = async () => {
+    if (done) return;
+    const v = normalizeValue(input.value);
+    if (!v) {
+      setStatus("Порожнє значення не зберігаємо.");
+      return;
+    }
+    if (v === oldValue) {
+      done = true;
+      renderItems();
+      return;
+    }
+    const list = activeListCopy_();
+    if (list.some((x) => x !== oldValue && toLowerSafe(x) === toLowerSafe(v))) {
+      setStatus("Такий пункт уже існує.");
+      return;
+    }
+    done = true;
+    const kind = STOCK_KIND[activeListKey];
+    const onStock = await stockItemFor(oldValue);
+    commitActiveList_(list.map((x) => (x === oldValue ? v : x)), "Пункт перейменовано.");
+    if (kind && onStock) {
+      try {
+        await stock.mergeInto(kind, oldValue, v);
+      } catch {
+        setStatus("Список перейменовано, але позицію на складі — ні.");
+      }
+    }
+  };
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      void finish();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      done = true;
+      renderItems();
+    }
+  });
+  input.addEventListener("blur", () => void finish());
 }
 
 /**
@@ -430,6 +544,24 @@ export async function initSettingsScreen() {
 
   baseCfg = await loadConfig();
   overrides = loadConfigOverrides() || { lists: {} };
+
+  // EN: Clean up old duplicates once. UA: Одноразово прибрати старі дублікати.
+  let deduped = false;
+  for (const [k, v] of Object.entries(overrides.lists || {})) {
+    if (!Array.isArray(v)) continue;
+    const clean = dedupe(v);
+    if (clean.length !== v.length || clean.some((x, i) => x !== v[i])) {
+      overrides.lists[k] = clean;
+      deduped = true;
+    }
+  }
+  if (deduped) {
+    try {
+      saveConfigOverrides(overrides);
+    } catch {
+      /* EN: quota — works until reload. UA: квота — діє до перезапуску. */
+    }
+  }
 
   rebuildEffectiveLists();
 

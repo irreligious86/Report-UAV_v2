@@ -1749,6 +1749,7 @@ input.ui-time {
 }
 
 /* Delete icon button */
+.listEditBtn,
 .listDeleteBtn {
   display: flex;
   align-items: center;
@@ -1761,6 +1762,18 @@ input.ui-time {
   background: rgba(255, 255, 255, 0.06);
   color: rgba(255, 255, 255, 0.65);
   cursor: pointer;
+}
+
+.listEditBtn:hover {
+  background: rgba(85, 243, 255, 0.14);
+  color: var(--label);
+}
+
+.lists-item-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 16px;
 }
 
 .listDeleteBtn:hover {
