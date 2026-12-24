@@ -20,20 +20,22 @@
 
 ```
 ┌─ screens/ ──────────────────────────────────┐
-│  mainForm.js  journal.js  map.js            │
-│  data.js      settings.js                   │
+│  mainForm.js  journal.js  map.js  stock.js  │
+│  data.js      settings.js help.js           │
 ├─ Facade ────────────────────────────────────┤
 │  report-actions.js (create, edit, send,     │
-│                      import, bulk actions)   │
+│      delete; calls stock hooks safely)      │
+│  stock-actions.js  (stock ops, merge)       │
 ├─ Business Logic ────────────────────────────┤
 │  report-model.js   report-format.js         │
 │  sync-service.js   filters.js               │
-│  result-mapping.js generate.js              │
-│  journal-stats.js   form-draft.js           │
+│  stock-model.js    generate.js              │
+│  journal-stats.js  form-draft.js            │
+│  archive-limit.js                           │
 ├─ Storage ───────────────────────────────────┤
 │  db.js             reports-store.js         │
 │  sync-queue-store.js  settings-store.js     │
-│  sync-settings.js                           │
+│  sync-settings.js  stock-store.js           │
 ├─ Network ───────────────────────────────────┤
 │  google-sheets-api.js (POST → Apps Script)  │
 ├─ Crypto ────────────────────────────────────┤
@@ -45,10 +47,15 @@
 │  counter.js    clipboard.js  config.js      │
 │  events.js     streams.js  longPressEdit.js │
 │  navigation.js confirm-dialog.js  toast.js  │
+│  input-dialog.js                            │
 ├─ Vendor (локальні копії) ───────────────────┤
 │  vendor/mgrs.esm.js  vendor/Sortable.min.js │
 └─────────────────────────────────────────────┘
 ```
+
+### IndexedDB: `report_uav_stock_v1` (v1) — склад
+
+Окрема база, щоб **не підвищувати `DB_VERSION` основної** (2.1 падає з `VersionError` на версії 2 — відкат би не запустився). Store `movements` (keyPath `id`, індекси `itemKey`, `reportId`). Рух: `{ id, at, kind: "drone"|"ammo", name, itemKey, type: "arrival"|"recount"|"correction"|"writeoff"|"reversal", qty, reportId?, reason?, undone? }`. Залишок = останній чинний `recount` + наступні рухи (`undone` не рахуються). Склад — першоджерело для списків `drones` / `ammo` (`settings.addListItemsFromStock` / `removeListItemsFromStock`). Збої складу ніколи не ламають збереження звіту (`report-actions.safeStock` → подія `stockFailed`). Бекап: необов'язкове поле `stock` у тому ж v2-конверті.
 
 ### IndexedDB: `report_uav_db_v2` (v1)
 

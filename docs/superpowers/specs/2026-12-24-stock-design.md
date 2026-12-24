@@ -123,3 +123,16 @@ fields (to be verified by a test). Import merges movements by `id`.
 ## Left to the builder
 
 Exact layout of the stock screen, dialog wording, toast texts, module split.
+
+## Changes after approval (owner's feedback, same day)
+
+- «Корекція» became «− Списати» (positive N subtracted) with the reason
+  prefilled «Використано за призначенням».
+- The off-stock pile was dropped: a name unknown to the stock becomes a new
+  position at −1 on «Готово».
+- Typos are fixed with ✏️ rename / merge on the position; editing a report's
+  drone / ammo withdraws the old write-off and drops a position left empty.
+- The stock is primary for the drone / ammo lists (names are added and
+  removed accordingly).
+- The journal summary shows «Відпрацьовано» for the period and «Залишки на
+  складі (зараз)».
