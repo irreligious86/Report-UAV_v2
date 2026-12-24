@@ -387,7 +387,10 @@ export async function initJournalScreen() {
           if (e && e.name === "AbortError") return;
         }
       }
-      await copyTextSmart(text);
+      // EN: No system share sheet here (desktop / embedded preview) — copy instead and say so.
+      // UA: Системного меню «Поділитися» тут немає (комп'ютер / вбудований перегляд) — копіюємо й кажемо про це.
+      const ok = await copyText(text);
+      showToast(ok ? "Меню «Поділитися» тут недоступне — зведення скопійовано, вставте в месенджер." : "Помилка копіювання.", { error: !ok });
     };
   }
 
