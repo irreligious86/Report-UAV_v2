@@ -7,18 +7,18 @@
  * UA: У `ASSETS` мають бути всі власні `.js`, які імпортує застосунок. Якщо
  *     модуль відсутній — офлайн може зламатися. Підвищуйте `CACHE_NAME` при змінах.
  */
-const CACHE_NAME = 'uav-report-v39';
+const CACHE_NAME = 'uav-report-v40';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
   './config.json',
-  './icon.png',
-  './icon-192.png',
-  './icon-512.png',
-  './icon.svg',
-  './apple-touch-icon.png',
+  './app-icon-192.png',
+  './app-icon-512.png',
+  './app-icon-maskable-192.png',
+  './app-icon-maskable-512.png',
+  './app-icon-apple-180.png',
   './js/app.js',
   './js/db.js',
   './js/constants.js',
