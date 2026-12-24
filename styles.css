@@ -212,6 +212,19 @@ button:active {
     0 0 6px rgba(85, 243, 255, 0.35);
 }
 
+.journal-summary-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.journal-summary-actions > .btn {
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
 .journal-apply-row {
   display: flex;
   gap: 8px;

@@ -361,12 +361,27 @@ export async function initJournalScreen() {
     el?.addEventListener("change", syncApplyButton);
   }
 
+  const summaryText = () => ($("journalSummary")?.textContent || "").trim();
   const btnCopy = $("btnCopyJournalSummary");
   if (btnCopy) {
     btnCopy.onclick = async () => {
-      const summaryEl = $("journalSummary");
-      const text = (summaryEl?.textContent || "").trim();
+      const text = summaryText();
+      if (text) await copyTextSmart(text);
+    };
+  }
+  const btnShare = $("btnShareJournalSummary");
+  if (btnShare) {
+    btnShare.onclick = async () => {
+      const text = summaryText();
       if (!text) return;
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ text });
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return;
+        }
+      }
       await copyTextSmart(text);
     };
   }
