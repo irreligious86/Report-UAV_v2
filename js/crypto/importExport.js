@@ -10,7 +10,8 @@
  *   Export flow ("Експорт" button on the Data screen):
  *     1) Read every report from IndexedDB via `listReports()`.
  *     2) Wrap them in an envelope `{ kind: "uav-reports-export-v2",
- *        version: 2, exportedAt, reports: [...] }`.
+ *        version: 2, exportedAt, reports: [...], stock: [...] }` (`stock`
+ *        is optional — stock movements, ignored by 2.1).
  *     3) Encrypt the envelope with `crypto/crypto.encryptJSON` → encrypted
  *        wrapper { version, algo, salt, iv, data, ... }.
  *     4) Stringify the wrapper as JSON and trigger a browser download as
@@ -52,7 +53,8 @@
  *   Експорт (кнопка «Експорт» на екрані «Дані»):
  *     1) Прочитати всі звіти з IndexedDB через `listReports()`.
  *     2) Загорнути їх у конверт `{ kind: "uav-reports-export-v2", version: 2,
- *        exportedAt, reports: [...] }`.
+ *        exportedAt, reports: [...], stock: [...] }` (`stock` необов'язкове —
+ *        рухи складу, 2.1 його ігнорує).
  *     3) Зашифрувати конверт через `crypto/crypto.encryptJSON` → шифрована
  *        обгортка { version, algo, salt, iv, data, ... }.
  *     4) JSON.stringify обгортки + завантажити як `uav_reports_v2.enc.json`.
@@ -93,6 +95,7 @@ import { normalizeFields, buildReportText } from "../report-format.js";
 import { listReports } from "../report-actions.js";
 import { replaceAllReports } from "../reports-store.js";
 import { encryptJSON, decryptJSON } from "./crypto.js";
+import { exportMovements, importMovements } from "../stock-actions.js";
 import {
   isLegacyEncryptedExport,
   isLegacyExportByReportShapes,
@@ -320,11 +323,19 @@ function readFileAsText(file) {
  */
 export async function exportEncryptedReports(passphrase) {
   const reports = await listReports();
+  // EN: Stock rides along as an optional field; 2.1 ignores it. UA: Склад — необов'язкове поле; 2.1 його ігнорує.
+  let stock = [];
+  try {
+    stock = await exportMovements();
+  } catch {
+    /* EN: stock unavailable — back up reports anyway. UA: склад недоступний — зберігаємо звіти все одно. */
+  }
   const payload = {
     kind: "uav-reports-export-v2",
     version: 2,
     exportedAt: new Date().toISOString(),
     reports,
+    stock,
   };
   const encrypted = await encryptJSON(payload, passphrase);
   const fileName = buildExportFileName();
@@ -375,6 +386,16 @@ export async function importEncryptedReports(file, passphrase) {
 
   // Persist
   await replaceAllReports(merged);
+
+  // EN: Stock movements merge by id (older files have none). UA: Рухи складу зливаються за id (у старих файлах їх нема).
+  const stockList = /** @type {any} */ (decrypted)?.stock;
+  if (Array.isArray(stockList)) {
+    try {
+      await importMovements(stockList);
+    } catch {
+      /* EN: reports are restored even if stock fails. UA: звіти відновлено, навіть якщо склад не вдався. */
+    }
+  }
 
   return {
     before,
