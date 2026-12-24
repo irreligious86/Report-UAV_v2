@@ -1,9 +1,9 @@
 /**
  * EN: «Склад» screen — balances per drone / ammo item, manual movements
- *     (arrival, recount, correction) with history and undo, and the
+ *     (arrival, recount) with history and undo, and the
  *     «Використано поза складом» block.
  * UA: Екран «Склад» — залишки по дронах / боєприпасах, ручні рухи
- *     (прихід, переоблік, корекція) з історією та скасуванням, і блок
+ *     (прихід, переоблік) з історією та скасуванням, і блок
  *     «Використано поза складом».
  * @module screens/stock
  */
@@ -24,9 +24,9 @@ let openKey = null;
 
 const TYPE_LABEL = {
   arrival: "Прихід",
-  recount: "Переоблік",
-  correction: "Корекція",
-  writeoff: "Списання",
+  recount: "Перерахунок",
+  writeoff: "Списання (звіт)",
+  correction: "Списано вручну",
   reversal: "Повернення",
 };
 
@@ -67,23 +67,24 @@ async function reportNumbers() {
 // ── Dialog ───────────────────────────────────────────────────────────
 
 /**
- * @param {{ title: string, sub?: string, qty?: { validate: (n:number)=>string|null }, reason?: boolean, choices?: string[], okLabel?: string }} opt
+ * @param {{ title: string, sub?: string, qty?: { validate: (n:number)=>string|null }, reason?: string, choices?: string[], okLabel?: string }} opt
+ *   EN: `reason` — prefilled reason (field shown when set). UA: `reason` — заповнена причина (поле видно, якщо задано).
  * @returns {Promise<{ qty?: number, reason?: string, choice?: string } | null>}
  */
 function ask(opt) {
   const d = /** @type {HTMLDialogElement} */ ($("stockDialog"));
   const qty = /** @type {HTMLInputElement} */ ($("stockDialogQty"));
-  const reason = /** @type {HTMLInputElement} */ ($("stockDialogReason"));
   const choice = /** @type {HTMLSelectElement} */ ($("stockDialogChoice"));
+  const reason = /** @type {HTMLInputElement} */ ($("stockDialogReason"));
   const err = $("stockDialogError");
   $("stockDialogTitle").textContent = opt.title;
   $("stockDialogSub").textContent = opt.sub || "";
   $("stockDialogQtyLabel").hidden = !opt.qty;
-  $("stockDialogReasonLabel").hidden = !opt.reason;
   $("stockDialogChoiceLabel").hidden = !opt.choices;
+  $("stockDialogReasonLabel").hidden = opt.reason == null;
+  reason.value = opt.reason ?? "";
   $("stockDialogOk").textContent = opt.okLabel || "Зберегти";
   qty.value = "";
-  reason.value = "";
   err.textContent = "";
   choice.replaceChildren(...(opt.choices || []).map((c) => new Option(c, c)));
 
@@ -118,13 +119,7 @@ function ask(opt) {
         }
         out.qty = n;
       }
-      if (opt.reason) {
-        out.reason = reason.value.trim();
-        if (!out.reason) {
-          err.textContent = "Вкажіть причину.";
-          return;
-        }
-      }
+      if (opt.reason != null) out.reason = reason.value.trim();
       if (opt.choices) out.choice = choice.value;
       done(out);
     };
@@ -132,7 +127,7 @@ function ask(opt) {
     cancel.addEventListener("click", onCancel);
     d.addEventListener("cancel", onCancel);
     d.showModal();
-    (opt.qty ? qty : opt.choices ? choice : reason).focus();
+    (opt.qty ? qty : choice).focus();
   });
 }
 
@@ -146,22 +141,23 @@ async function doArrival(name) {
 }
 
 async function doRecount(name) {
-  const r = await ask({ title: "Переоблік", sub: `${name} — скільки є фактично?`, qty: { validate: (n) => (n >= 0 ? null : "Кількість не може бути від'ємною.") } });
+  const r = await ask({ title: "Перерахувати", sub: `${name} — скільки є фактично?`, qty: { validate: (n) => (n >= 0 ? null : "Кількість не може бути від'ємною.") } });
   if (!r) return;
   const res = await S.recount(kind, name, r.qty);
   showToast(`${name}: було за розрахунком ${fmtBalance(res.expected)}, по факту ${res.counted} (${fmtQty(res.diff)})`);
 }
 
-async function doCorrect(name) {
+async function doWriteOff(name) {
   const r = await ask({
-    title: "Корекція",
-    sub: `${name} — додати або відняти (напр. -2)`,
-    qty: { validate: (n) => (n !== 0 ? null : "Кількість не може бути 0.") },
-    reason: true,
+    title: "Списати",
+    sub: `${name} — скільки прибрати зі складу?`,
+    qty: { validate: (n) => (n > 0 ? null : "Кількість має бути більшою за 0.") },
+    reason: S.DEFAULT_WRITEOFF_REASON,
+    okLabel: "Списати",
   });
   if (!r) return;
-  await S.correct(kind, name, r.qty, r.reason);
-  showToast(`${name}: ${fmtQty(r.qty)}`);
+  await S.writeOff(kind, name, r.qty, r.reason);
+  showToast(`${name}: −${r.qty}`);
 }
 
 async function doUndo(m) {
@@ -183,10 +179,10 @@ async function doAssign(g) {
     showToast("Спочатку додайте позицію на склад.", { error: true });
     return;
   }
-  const r = await ask({ title: "Прив'язати до позиції", sub: `«${g.name}» — ${g.count} шт.`, choices, okLabel: "Прив'язати" });
+  const r = await ask({ title: "Списати з позиції складу", sub: `«${g.name}» — ${g.count} шт. Яку позицію складу це насправді?`, choices, okLabel: "Списати" });
   if (!r) return;
   await S.assignOffstock(g.kind, g.name, r.choice);
-  showToast(`«${g.name}» прив'язано до «${r.choice}»`);
+  showToast(`«${g.name}» списано з «${r.choice}»: −${g.count}`);
 }
 
 function guard(fn) {
@@ -221,7 +217,7 @@ function renderHistory(key, movements, nums) {
     const qty = m.type === "recount" ? `= ${m.qty}${m.expected != null ? ` (було ${fmtBalance(m.expected)}, ${fmtQty(m.qty - m.expected)})` : ""}` : fmtQty(m.qty);
     let note = "";
     if (m.reportId) note = nums.get(m.reportId) || "видалений звіт";
-    if (m.reason === "assigned") note += " · прив'язано вручну";
+    if (m.reason === "assigned") note += " · списано вручну з «поза складом»";
     else if (m.reason) note = m.reason;
     if (m.undone) note += " · скасовано";
     it.append(el("span", "stock-history-when", fmtWhen(m.at)), el("span", "stock-history-type", TYPE_LABEL[m.type] || m.type), el("span", "stock-history-qty", qty));
@@ -261,7 +257,7 @@ async function render() {
     const bal = el("span", `stock-row-balance${b && b.balance <= 0 ? " stock-low" : ""}`, b ? fmtBalance(b.balance) : "—");
     head.append(nameBtn, bal);
     const acts = el("div", "stock-row-actions");
-    for (const [act, label, fn] of [["arrival", "Прихід", doArrival], ["recount", "Переоблік", doRecount], ["correct", "Корекція", doCorrect]]) {
+    for (const [act, label, fn] of [["arrival", "+ Прихід", doArrival], ["writeoff", "− Списати", doWriteOff], ["recount", "= Перерахувати", doRecount]]) {
       const btn = el("button", "btn", label);
       btn.type = "button";
       btn.dataset.act = act;
@@ -276,14 +272,14 @@ async function render() {
 
   const offBox = $("stockOffstock");
   const offList = $("stockOffstockList");
-  const groups = view.offstock;
+  const groups = view.offstock.filter((g) => g.kind === kind);
   offBox.hidden = groups.length === 0;
   offList.replaceChildren(
     ...groups.map((g) => {
       const r = el("div", "stock-off-row");
       const refs = g.reportIds.map((id) => nums.get(id) || "звіт").join(", ");
       r.append(el("span", "stock-off-name", `${g.name} — ${g.count} шт.${refs ? ` (${refs})` : ""}`));
-      const b = el("button", "btn", "Прив'язати до позиції…");
+      const b = el("button", "btn", "Списати з…");
       b.type = "button";
       b.dataset.act = "assign";
       b.onclick = guard(() => doAssign(g));

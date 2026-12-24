@@ -394,11 +394,11 @@ aria-label="Звіти у періоді"
 <button id="stockTabDrones" class="tab active" type="button">Дрони</button>
 <button id="stockTabAmmo" class="tab" type="button">Боєприпаси</button>
 </div>
-<p class="stock-hint">«Прихід» — додати, «Переоблік» — вказати точну кількість, «Корекція» — виправити з причиною. Торкніться назви — історія. «Готово» списує 1 дрон і кожен боєприпас автоматично.</p>
+<p class="stock-hint">Прихід — додати привезене. Списати — прибрати вручну (ремонт, вибух на зльоті тощо). Перерахувати — вказати, скільки є фактично. «Готово» списує саме.</p>
 <div id="stockList" class="stock-list"></div>
 <section id="stockOffstock" class="stock-offstock" hidden>
 <h3>Використано поза складом</h3>
-<p class="stock-hint">Цих позицій немає на складі — вони не списались. Якщо назву вказано з помилкою, прив'яжіть до правильної позиції.</p>
+<p class="stock-hint stock-offstock-hint">Використано у звітах, але такої назви немає на складі (не внесли прихід або назва з помилкою). Натисніть «Списати з…» і оберіть правильну позицію.</p>
 <div id="stockOffstockList"></div>
 </section>
 </div>
@@ -411,11 +411,11 @@ aria-label="Звіти у періоді"
 <label id="stockDialogQtyLabel">Кількість
 <input id="stockDialogQty" inputmode="numeric" autocomplete="off" />
 </label>
-<label id="stockDialogReasonLabel" hidden>Причина
-<input id="stockDialogReason" autocomplete="off" />
-</label>
 <label id="stockDialogChoiceLabel" hidden>Позиція складу
 <select id="stockDialogChoice"></select>
+</label>
+<label id="stockDialogReasonLabel" hidden>Причина
+<input id="stockDialogReason" autocomplete="off" />
 </label>
 <div class="stock-dialog-error" id="stockDialogError" role="alert"></div>
 <div class="confirm-dialog-actions">

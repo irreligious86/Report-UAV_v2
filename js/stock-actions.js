@@ -1,7 +1,7 @@
 /**
- * EN: Stock operations: manual movements, write-offs that follow reports,
+ * EN: Stock operations: arrival, manual write-off and recount, write-offs that follow reports,
  *     off-stock usage and its assignment. Emits `stockChanged` on window.
- * UA: Операції складу: ручні рухи, списання, що йдуть за звітами,
+ * UA: Операції складу: прихід, ручне списання й переоблік, списання, що йдуть за звітами,
  *     використання поза складом і його прив'язка. Шле `stockChanged` у window.
  * @module stock-actions
  */
@@ -10,6 +10,9 @@ import { normName, itemKey, splitAmmo, computeBalances, summarizeOffstock } from
 import * as store from "./stock-store.js";
 
 const MANUAL_TYPES = new Set(["arrival", "recount", "correction"]);
+
+/** EN: Reason used when none is typed. UA: Причина, якщо не вказано іншу. */
+export const DEFAULT_WRITEOFF_REASON = "Використано за призначенням";
 
 function newId() {
   return `mv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -78,20 +81,23 @@ export async function recount(kind, name, counted) {
   return { expected, counted, diff: counted - expected };
 }
 
-export async function correct(kind, name, delta, reason) {
+/**
+ * EN: Manual write-off outside reports (repair, crash on takeoff, …). Empty reason → default.
+ * UA: Ручне списання поза звітами (ремонт, вибух на зльоті, …). Порожня причина → за замовчуванням.
+ */
+export async function writeOff(kind, name, qty, reason) {
   assertKind(kind);
   assertName(name);
-  if (!Number.isInteger(delta) || delta === 0) throw new Error("Correction must be a non-zero integer");
-  const why = String(reason ?? "").trim();
-  if (!why) throw new Error("Correction needs a reason");
-  await store.putMovements([movement(kind, name, "correction", delta, { reason: why })]);
+  if (!Number.isInteger(qty) || qty <= 0) throw new Error("Write-off must be a positive integer");
+  const why = String(reason ?? "").trim() || DEFAULT_WRITEOFF_REASON;
+  await store.putMovements([movement(kind, name, "correction", -qty, { reason: why })]);
   emit();
 }
 
 export async function undoMovement(id) {
   const m = await store.getMovement(id);
   if (!m) throw new Error("Movement not found");
-  if (!MANUAL_TYPES.has(m.type)) throw new Error("Only arrival, recount or correction can be undone");
+  if (!MANUAL_TYPES.has(m.type)) throw new Error("Only arrival, recount or manual write-off can be undone");
   if (m.undone) return;
   await store.putMovements([{ ...m, undone: true }]);
   emit();

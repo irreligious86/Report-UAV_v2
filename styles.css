@@ -3482,15 +3482,17 @@ input.ui-time {
 
 .stock-row-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 8px;
 }
 
 .stock-row-actions > .btn {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 40px;
   padding: 6px 8px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .stock-history {
