@@ -12,7 +12,7 @@
  *
  *   Field semantics (single line each, since the user types them by hand):
  *     crew         — call-sign string. Free text, trimmed.
- *     crewCounter  — sortie counter inside the day, integer 1..25 or null
+ *     crewCounter  — sortie counter inside the day, integer 1..100 or null
  *                    (null = the user did not use the counter for this
  *                    sortie). Used for ordering and as "Name (3)" suffix.
  *     date         — mission date in ISO "YYYY-MM-DD" (local timezone of
@@ -45,7 +45,7 @@
  *
  *   Семантика полів (один рядок кожне — бо користувач вводить їх вручну):
  *     crew         — позивний. Вільний текст, тримається.
- *     crewCounter  — лічильник вильоту в межах дня, ціле 1..25 або null
+ *     crewCounter  — лічильник вильоту в межах дня, ціле 1..100 або null
  *                    (null = користувач не використовував лічильник для
  *                    цього вильоту). Використовується для сортування і як
  *                    суфікс «Позивний (3)».
@@ -81,7 +81,7 @@ import { buildCoordsOrError } from "./coords.js";
 /**
  * @typedef {Object} ReportFields
  * @property {string} crew — EN: callsign, free text. UA: позивний, вільний текст.
- * @property {number|null} crewCounter — EN: sortie number 1..25 or null. UA: номер вильоту 1..25 або null.
+ * @property {number|null} crewCounter — EN: sortie number 1..100 or null. UA: номер вильоту 1..100 або null.
  * @property {string} date — EN: ISO "YYYY-MM-DD" (local). UA: ISO «РРРР-ММ-ДД» (локально).
  * @property {string} drone
  * @property {string} missionType

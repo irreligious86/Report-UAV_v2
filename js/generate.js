@@ -23,7 +23,7 @@
  *        change the status line so the user can retry the copy manually.
  *     6) Persist to IndexedDB via `createAndStoreReport(fields)` — this
  *        also enqueues the report for Google Sheets if sendMode says so.
- *     7) Advance the crew counter (1 → 2 → … → 25) and reset the date for
+ *     7) Advance the crew counter (1 → 2 → … → 100) and reset the date for
  *        the NEXT sortie. We do this AFTER the save so a crash mid-save
  *        does not skip a number.
  *     8) Update empty-field highlights (visual cue).
@@ -55,7 +55,7 @@
  *     6) Зберегти у IndexedDB через `createAndStoreReport(fields)` — там
  *        же звіт ставиться в чергу для Google Sheets, якщо це задано
  *        режимом.
- *     7) Збільшити лічильник екіпажу (1 → 2 → … → 25) і скинути дату
+ *     7) Збільшити лічильник екіпажу (1 → 2 → … → 100) і скинути дату
  *        для НАСТУПНОГО вильоту. Робимо це ПІСЛЯ збереження, щоб збій
  *        під час запису не пропустив число.
  *     8) Оновити підсвітку порожніх полів.
@@ -78,6 +78,7 @@ import {
   isoToDDMMYYYY,
 } from "./utils.js";
 import { saveCounterMaybe } from "./counter.js";
+import { COUNTER_MAX } from "./constants.js";
 import { createAndStoreReport, getLastStockResult } from "./report-actions.js";
 import { showToast } from "./toast.js";
 import { collectFieldsFromMainForm, buildReportText } from "./report-format.js";
@@ -100,17 +101,17 @@ let generateChain = Promise.resolve();
  * EN: Advances the crew counter in DOM + localStorage AFTER the report is
  *     written. Doing this BEFORE save would let a concurrent tab read an
  *     incremented number while the report is not yet on disk — duplicates
- *     or gaps in Google Sheets become possible. Counter is capped at 25
+ *     or gaps in Google Sheets become possible. Counter is capped at COUNTER_MAX (100)
  *     to match the input's max.
  * UA: Збільшує лічильник екіпажу в DOM + localStorage ПІСЛЯ запису звіту.
  *     Якщо робити ДО запису — паралельна вкладка може прочитати збільшене
  *     число, поки звіт ще не на диску, що дасть дублі або пропуски у
- *     Google Sheets. Стеля — 25, як у поля форми.
+ *     Google Sheets. Стеля — COUNTER_MAX (100), як у поля форми.
  * @param {import("./report-format.js").ReportFields} fields
  */
 function advanceCrewCounterAfterSnapshot_(fields) {
   if (fields.crewCounter == null) return; // counter not used for this sortie
-  const next = Math.min(25, fields.crewCounter + 1);
+  const next = Math.min(COUNTER_MAX, fields.crewCounter + 1);
   const el = $("crewCounter");
   if (el instanceof HTMLInputElement) el.value = String(next);
   saveCounterMaybe(next);
