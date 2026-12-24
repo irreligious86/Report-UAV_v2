@@ -371,19 +371,32 @@ function addItem(raw) {
   if (ul) ul.scrollTop = 0;
 }
 
-/** EN: Balance info if a drones/ammo value is on the stock. UA: Дані залишку, якщо пункт є на складі. */
+/**
+ * EN: Stock info for a drones/ammo value: the item, null if not on the stock,
+ *     or `{ unavailable: true }` if the stock can't be read (then deleting /
+ *     renaming must be refused, never allowed).
+ * UA: Дані складу для дрона/боєприпасу: позиція, null якщо її немає, або
+ *     `{ unavailable: true }`, якщо склад не прочитати (тоді видалення /
+ *     перейменування треба відхилити, а не дозволити).
+ */
 async function stockItemFor(value) {
   const kind = STOCK_KIND[activeListKey];
   if (!kind) return null;
   try {
     return (await stock.getStockView()).items.find((i) => i.itemKey === itemKey(kind, value)) || null;
   } catch {
-    return null;
+    return { unavailable: true };
   }
 }
 
+const STOCK_UNAVAILABLE_MSG = "Склад зараз недоступний — не можемо перевірити залишок, тому зміну не виконано. Спробуйте пізніше.";
+
 async function removeItem(valueToRemove) {
   const onStock = await stockItemFor(valueToRemove);
+  if (onStock?.unavailable) {
+    setStatus(STOCK_UNAVAILABLE_MSG);
+    return;
+  }
   if (onStock && onStock.balance !== 0) {
     const bal = onStock.balance < 0 ? `−${Math.abs(onStock.balance)}` : String(onStock.balance);
     setStatus(`«${valueToRemove}» є на складі (залишок ${bal}). Видалити можна, коли залишок 0; або на «Складі» об'єднайте її з іншою позицією через ✏️.`);
@@ -478,9 +491,13 @@ function startEdit(li, txt, oldValue) {
       setStatus("Такий пункт уже існує.");
       return;
     }
-    done = true;
     const kind = STOCK_KIND[activeListKey];
     const onStock = await stockItemFor(oldValue);
+    if (onStock?.unavailable) {
+      setStatus(STOCK_UNAVAILABLE_MSG);
+      return;
+    }
+    done = true;
     commitActiveList_(list.map((x) => (x === oldValue ? v : x)), "Пункт перейменовано.");
     if (kind && onStock) {
       try {
