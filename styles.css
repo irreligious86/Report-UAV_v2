@@ -3481,6 +3481,13 @@ input.ui-time {
   font-size: 13px;
 }
 
+.stock-merge {
+  width: 100%;
+  min-height: 38px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
 .stock-history-item {
   display: flex;
   flex-wrap: wrap;

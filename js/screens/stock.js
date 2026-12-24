@@ -13,7 +13,7 @@ import { listReports } from "../report-actions.js";
 import { confirmDeletion } from "../confirm-dialog.js";
 import { showToast } from "../toast.js";
 import * as logger from "../logger.js";
-import { addListItemsFromStock } from "./settings.js";
+import { addListItemsFromStock, removeListItemsFromStock } from "./settings.js";
 import { FORM_TEXT_FIELD_MAX_LENGTH } from "../constants.js";
 
 /** @type {"drone"|"ammo"} */
@@ -192,6 +192,25 @@ async function doWriteOff(name) {
   showToast(`${name}: −${r.qty}`);
 }
 
+async function doMerge(name) {
+  const choices = [...new Set([...listNames(kind), ...(await S.getStockView()).items.filter((i) => i.kind === kind).map((i) => i.name)])]
+    .filter((n) => itemKey(kind, n) !== itemKey(kind, name));
+  if (!choices.length) {
+    showToast("Немає іншої позиції, з якою об'єднати.", { error: true });
+    return;
+  }
+  const r = await ask({
+    title: "Об'єднати з…",
+    sub: `Усе з «${name}» перейде на обрану позицію, а «${name}» зникне зі складу й зі «Списків». Для опечаток.`,
+    choices,
+    okLabel: "Об'єднати",
+  });
+  if (!r) return;
+  await S.mergeInto(kind, name, r.choice);
+  openKey = null;
+  showToast(`«${name}» об'єднано з «${r.choice}»`);
+}
+
 async function doUndo(m) {
   const ok = await confirmDeletion({
     title: "Скасувати запис?",
@@ -224,8 +243,14 @@ function el(tag, cls, text) {
   return e;
 }
 
-function renderHistory(key, movements, nums) {
+function renderHistory(key, name, movements, nums) {
   const box = el("div", "stock-history");
+  const merge = el("button", "btn stock-merge", "Об'єднати з…");
+  merge.type = "button";
+  merge.dataset.act = "merge";
+  merge.title = "Якщо це опечатка — перенести все на правильну позицію";
+  merge.onclick = guard(() => doMerge(name));
+  box.append(merge);
   const reversed = new Set(movements.filter((m) => m.type === "reversal").map((m) => m.reverses));
   const own = movements
     .filter((m) => m.itemKey === key)
@@ -234,10 +259,11 @@ function renderHistory(key, movements, nums) {
   for (const m of own) {
     const it = el("div", `stock-history-item is-${m.type}${m.undone || reversed.has(m.id) ? " is-undone" : ""}`);
     const qty = m.type === "recount" ? `= ${m.qty}${m.expected != null ? ` (було ${fmtBalance(m.expected)}, ${fmtQty(m.qty - m.expected)})` : ""}` : fmtQty(m.qty);
-    let note = "";
-    if (m.reportId) note = nums.get(m.reportId) || "видалений звіт";
-    if (m.reason) note = m.reason;
-    if (m.undone) note += " · скасовано";
+    const parts = [];
+    if (m.reportId) parts.push(nums.get(m.reportId) || "видалений звіт");
+    if (m.reason) parts.push(m.reason);
+    if (m.undone) parts.push("скасовано");
+    const note = parts.join(" · ");
     it.append(el("span", "stock-history-when", fmtWhen(m.at)), el("span", "stock-history-type", TYPE_LABEL[m.type] || m.type), el("span", "stock-history-qty", qty));
     if (note) it.append(el("span", "stock-history-note", note));
     if (!m.undone && (m.type === "arrival" || m.type === "recount" || m.type === "correction")) {
@@ -294,7 +320,7 @@ async function render() {
       acts.append(btn);
     }
     row.append(head, acts);
-    if (openKey === key) row.append(renderHistory(key, movements, nums));
+    if (openKey === key) row.append(renderHistory(key, name, movements, nums));
     rows.push(row);
   }
   list.replaceChildren(...rows);
@@ -325,7 +351,14 @@ export function initStockScreen() {
   };
   // EN: Lists follow the stock even when this screen is hidden (e.g. a new name from «Готово»).
   // UA: Списки йдуть за складом, навіть коли екран прихований (напр. нова назва з «Готово»).
-  window.addEventListener("stockChanged", () => {
+  window.addEventListener("stockChanged", (e) => {
+    const removed = e?.detail?.removed || [];
+    try {
+      removeListItemsFromStock("drones", removed.filter((i) => i.kind === "drone").map((i) => i.name));
+      removeListItemsFromStock("ammo", removed.filter((i) => i.kind === "ammo").map((i) => i.name));
+    } catch (err) {
+      logger.error("stock → lists removal failed", err);
+    }
     if (isVisible()) return refresh();
     void S.getStockView().then((v) => syncListsFromStock(v.items)).catch((err) => logger.error("stock → lists sync failed", err));
   });

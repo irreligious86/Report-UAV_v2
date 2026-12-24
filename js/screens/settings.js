@@ -393,6 +393,34 @@ export function addListItemsFromStock(listKey, names) {
 }
 
 /**
+ * EN: Removes names that vanished from the stock (merge / report fix) from a list.
+ * UA: Прибирає зі списку назви, що зникли зі складу (об'єднання / виправлення звіту).
+ * @param {"drones"|"ammo"} listKey
+ * @param {string[]} names
+ * @returns {number}
+ */
+export function removeListItemsFromStock(listKey, names) {
+  if (!baseCfg || !names.length) return 0;
+  const key = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+  const drop = new Set(names.map(key));
+  const list = Array.isArray(overrides?.lists?.[listKey]) ? [...overrides.lists[listKey]] : [...getList(listKey)];
+  const next = list.filter((x) => !drop.has(key(x)));
+  if (next.length === list.length) return 0;
+  if (!overrides) overrides = {};
+  if (!overrides.lists) overrides.lists = {};
+  overrides.lists[listKey] = next;
+  try {
+    saveConfigOverrides(overrides);
+  } catch {
+    /* EN: quota — works until reload. UA: квота — діє до перезапуску. */
+  }
+  rebuildEffectiveLists();
+  applyConfigWithOverrides(baseCfg, overrides);
+  if (activeListKey === listKey) renderItems();
+  return list.length - next.length;
+}
+
+/**
  * Initializes the settings screen once.
  * Ініціалізує екран налаштувань (одноразово).
  */

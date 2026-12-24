@@ -23,9 +23,14 @@ function movement(kind, name, type, qty, extra = {}) {
   return { id: newId(), at: new Date().toISOString(), kind, name: n, itemKey: itemKey(kind, n), type, qty, ...extra };
 }
 
-function emit() {
+/**
+ * @param {{ removed?: Array<{kind:string,name:string}> }} [detail]
+ *   EN: `removed` — positions that vanished from the stock (merge / report fix).
+ *   UA: `removed` — позиції, що зникли зі складу (об'єднання / виправлення звіту).
+ */
+function emit(detail = {}) {
   try {
-    window.dispatchEvent(new CustomEvent("stockChanged"));
+    window.dispatchEvent(new CustomEvent("stockChanged", { detail }));
   } catch {
     /* non-browser */
   }
@@ -98,10 +103,17 @@ export async function undoMovement(id) {
   emit();
 }
 
-/** EN: Write-offs of a report not yet reversed. UA: Ще не скасовані списання звіту. */
+/** EN: Write-offs not reversed or undone. UA: Списання, ще не скасовані й не повернені. */
 function activeWriteoffs(ms) {
-  const reversed = new Set(ms.filter((m) => m.type === "reversal").map((m) => m.reverses));
-  return ms.filter((m) => m.type === "writeoff" && !reversed.has(m.id));
+  const reversed = new Set(ms.filter((m) => m.type === "reversal" && !m.undone).map((m) => m.reverses));
+  return ms.filter((m) => m.type === "writeoff" && !m.undone && !reversed.has(m.id));
+}
+
+/** EN: Item keys from `keys` with no active movement left. UA: Ключі з `keys`, у яких не лишилось чинних рухів. */
+async function vanished(items) {
+  const all = await store.listMovements();
+  const alive = new Set(all.filter((m) => !m.undone).map((m) => m.itemKey));
+  return items.filter((i) => !alive.has(itemKey(i.kind, i.name)));
 }
 
 /**
@@ -147,14 +159,53 @@ export async function reverseReportWriteoffs(reportId) {
   }
 }
 
-/** EN: After an edit: only when drone or ammo changed. UA: Після редагування: лише якщо змінився дрон чи боєприпас. */
+/**
+ * EN: After an edit (only when drone or ammo changed): the old write-offs are
+ *     withdrawn as if never made, the new ones applied. A position left with
+ *     nothing (typical for a typo) disappears and is reported as removed.
+ * UA: Після редагування (лише якщо змінився дрон чи боєприпас): старі списання
+ *     відкликаються, ніби їх не було, нові застосовуються. Позиція, у якої нічого
+ *     не лишилось (типово — опечатка), зникає і повідомляється як видалена.
+ */
 export async function resyncReportWriteoffs(prevReport, nextReport) {
   const same = (a, b) => normName(a).toLowerCase() === normName(b).toLowerCase();
   if (same(prevReport?.fields?.drone, nextReport?.fields?.drone) && same(prevReport?.fields?.ammo, nextReport?.fields?.ammo)) {
     return { created: [] };
   }
-  await reverseReportWriteoffs(nextReport.id);
-  return applyReportWriteoffs(nextReport);
+  const old = activeWriteoffs(await store.listMovementsForReport(nextReport.id));
+  if (old.length) await store.putMovements(old.map((m) => ({ ...m, undone: true })));
+  const res = await applyReportWriteoffs(nextReport);
+  const removed = await vanished(old.map((m) => ({ kind: m.kind, name: m.name })));
+  emit({ removed });
+  return res;
+}
+
+/**
+ * EN: Moves everything of position `fromName` onto `toName` (same kind) and
+ *     drops `fromName` from the stock. For typos.
+ * UA: Переносить усе з позиції `fromName` на `toName` (того ж типу) і прибирає
+ *     `fromName` зі складу. Для опечаток.
+ */
+export async function mergeInto(kind, fromName, toName) {
+  assertKind(kind);
+  assertName(toName);
+  const fromKey = itemKey(kind, fromName);
+  if (fromKey === itemKey(kind, toName)) throw new Error("Cannot merge a position into itself");
+  const own = (await store.listMovements()).filter((m) => m.itemKey === fromKey && !m.undone);
+  const reversed = new Set(own.filter((m) => m.type === "reversal").map((m) => m.reverses));
+  const ms = [];
+  for (const m of own) {
+    ms.push({ ...m, undone: true });
+    if (m.type === "writeoff" && !reversed.has(m.id)) {
+      ms.push(movement(kind, toName, "writeoff", m.qty, { reportId: m.reportId, reason: `з «${m.name}»` }));
+    } else if (m.type === "arrival" || m.type === "correction") {
+      ms.push(movement(kind, toName, m.type, m.qty, { reason: m.reason ? `${m.reason} · з «${m.name}»` : `з «${m.name}»` }));
+    }
+  }
+  if (ms.length) {
+    await store.putMovements(ms);
+    emit({ removed: [{ kind, name: normName(fromName) }] });
+  }
 }
 
 export function exportMovements() {
