@@ -191,21 +191,29 @@ export async function mergeInto(kind, fromName, toName) {
   assertName(toName);
   const fromKey = itemKey(kind, fromName);
   if (fromKey === itemKey(kind, toName)) throw new Error("Cannot merge a position into itself");
-  const own = (await store.listMovements()).filter((m) => m.itemKey === fromKey && !m.undone);
-  const reversed = new Set(own.filter((m) => m.type === "reversal").map((m) => m.reverses));
-  const ms = [];
-  for (const m of own) {
-    ms.push({ ...m, undone: true });
-    if (m.type === "writeoff" && !reversed.has(m.id)) {
-      ms.push(movement(kind, toName, "writeoff", m.qty, { reportId: m.reportId, reason: `з «${m.name}»` }));
-    } else if (m.type === "arrival" || m.type === "correction") {
-      ms.push(movement(kind, toName, m.type, m.qty, { reason: m.reason ? `${m.reason} · з «${m.name}»` : `з «${m.name}»` }));
-    }
+  const all = await store.listMovements();
+  const own = all.filter((m) => m.itemKey === fromKey && !m.undone);
+  if (!own.length) return;
+  // EN: The target must gain exactly the source's balance (a recount is part of it).
+  // UA: Ціль має отримати рівно залишок джерела (переоблік — його частина).
+  const balance = computeBalances(all).get(fromKey)?.balance ?? 0;
+  const from = normName(fromName);
+  const ms = own.map((m) => ({ ...m, undone: true }));
+  // EN: Report write-offs move as they are, so deleting the report later still returns them.
+  // UA: Списання звітів переносяться як є, щоб видалення звіту потім їх повернуло.
+  let moved = 0;
+  for (const m of activeWriteoffs(own)) {
+    ms.push(movement(kind, toName, "writeoff", m.qty, { reportId: m.reportId, reason: `з «${from}»` }));
+    moved += m.qty;
   }
-  if (ms.length) {
-    await store.putMovements(ms);
-    emit({ removed: [{ kind, name: normName(fromName) }] });
+  // EN: Everything else (arrivals, manual write-offs, recounts) becomes one balancing entry.
+  // UA: Усе інше (приходи, ручні списання, переобліки) — один вирівнювальний запис.
+  const rest = balance - moved;
+  if (rest !== 0) {
+    ms.push(movement(kind, toName, rest > 0 ? "arrival" : "correction", rest, { reason: `залишок із «${from}»` }));
   }
+  await store.putMovements(ms);
+  emit({ removed: [{ kind, name: from }] });
 }
 
 /**
