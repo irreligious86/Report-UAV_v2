@@ -68,6 +68,8 @@
 
 import { $, isoToDDMMYYYY } from "../utils.js";
 import { showToast } from "../toast.js";
+import { askInput } from "../input-dialog.js";
+import { getStockView } from "../stock-actions.js";
 import { formatUiDateFromIso, parseUiDateToIso, formatUiTime } from "../date-utils.js";
 import {
   bindNativeDatePicker,
@@ -86,7 +88,6 @@ import {
   cancelQueuedReport,
   updateReportFieldsDraft,
   applyCorrectionAfterSent,
-  enqueueReportsForSheetSync,
   SYNC_STATUS,
 } from "../report-actions.js";
 import { REPORTS_LIMIT, FORM_TEXT_FIELD_MAX_LENGTH } from "../constants.js";
@@ -334,6 +335,9 @@ export async function initJournalScreen() {
   window.addEventListener("reportsUpdated", () => {
     void renderForSelectedPeriod();
   });
+  window.addEventListener("stockChanged", () => {
+    void renderForSelectedPeriod();
+  });
 
   applySharedFilterToInputs();
   bindNativeDatePicker($("journalFrom"));
@@ -345,17 +349,48 @@ export async function initJournalScreen() {
   if (btnApply) {
     btnApply.onclick = () => {
       saveCurrentInputsToSharedFilter();
+      syncApplyButton();
       void renderForSelectedPeriod();
     };
   }
+  const btnRevert = $("btnJournalRevert");
+  if (btnRevert) {
+    btnRevert.onclick = () => {
+      applySharedFilterToInputs();
+      syncApplyButton();
+    };
+  }
+  for (const id of PERIOD_INPUT_IDS) {
+    const el = $(id);
+    el?.addEventListener("input", syncApplyButton);
+    el?.addEventListener("change", syncApplyButton);
+  }
 
+  const summaryText = () => ($("journalSummary")?.textContent || "").trim();
   const btnCopy = $("btnCopyJournalSummary");
   if (btnCopy) {
     btnCopy.onclick = async () => {
-      const summaryEl = $("journalSummary");
-      const text = (summaryEl?.textContent || "").trim();
+      const text = summaryText();
+      if (text) await copyTextSmart(text);
+    };
+  }
+  const btnShare = $("btnShareJournalSummary");
+  if (btnShare) {
+    btnShare.onclick = async () => {
+      const text = summaryText();
       if (!text) return;
-      await copyTextSmart(text);
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ text });
+          return;
+        } catch (e) {
+          if (e && e.name === "AbortError") return;
+        }
+      }
+      // EN: No system share sheet here (desktop / embedded preview) — copy instead and say so.
+      // UA: Системного меню «Поділитися» тут немає (комп'ютер / вбудований перегляд) — копіюємо й кажемо про це.
+      const ok = await copyText(text);
+      showToast(ok ? "Меню «Поділитися» тут недоступне — зведення скопійовано, вставте в месенджер." : "Помилка копіювання.", { error: !ok });
     };
   }
 
@@ -393,42 +428,6 @@ export async function initJournalScreen() {
     expandBar.onclick = () => setJournalListExpanded(!journalListExpanded);
   }
 
-  const btnEnqueueSheet = $("btnJournalEnqueueSheet");
-  if (btnEnqueueSheet) {
-    btnEnqueueSheet.onclick = async () => {
-      const period = loadPeriodFilter();
-      const searchStr = (($("journalSearch")?.value) || "").trim();
-      const reports = await listReports();
-      const filtered = filterReportsForJournal(reports, period, searchStr);
-      const pending = filtered.filter((r) => r.syncStatus !== SYNC_STATUS.SCHEDULED);
-      if (pending.length === 0) {
-        window.alert(
-          "У списку лише звіти з відкладеною відправкою (scheduled) або список порожній. Оберіть період і «Показати», скасуйте відкладення за потреби, або відкрийте картку й надішліть вручну."
-        );
-        return;
-      }
-      const settings = await loadSyncSettings();
-      if (!String(settings.appsScriptUrl || "").trim()) {
-        window.alert(
-          "Спочатку збережіть URL веб-застосунку Apps Script на екрані «Дані та інтеграція» — без нього таблиця не оновиться."
-        );
-        return;
-      }
-
-      const ok = window.confirm(
-        `Поставити в чергу відправку в Google Sheets для ${pending.length} звіт(ів) зі списку (у т.ч. уже надіслані — повторний запис у таблицю за report_id)? Відкладені (scheduled) пропускаються.`
-      );
-      if (!ok) return;
-      const { queued } = await enqueueReportsForSheetSync(pending.map((r) => r.id));
-      window.alert(
-        queued > 0
-          ? `У чергу додано ${queued} звіт(ів). Перевірте статус на картках.`
-          : "Нічого не додано до черги."
-      );
-      await renderForSelectedPeriod();
-    };
-  }
-
   const btnCopyAll = $("btnJournalCopyAll");
   if (btnCopyAll) {
     btnCopyAll.onclick = () => {
@@ -440,45 +439,71 @@ export async function initJournalScreen() {
     };
   }
 
-  const btnDelFiltered = $("btnJournalDeleteFiltered");
-  if (btnDelFiltered) {
-    btnDelFiltered.onclick = async () => {
-      const period = loadPeriodFilter();
-      const searchStr = (($("journalSearch")?.value) || "").trim();
-      const reports = await listReports();
-      const filtered = filterReportsForJournal(reports, period, searchStr);
-      if (filtered.length === 0) {
-        window.alert(
-          "Немає що видаляти: за цим періодом і пошуком список порожній."
-        );
-        return;
-      }
-      const ok = await confirmDeletion({
-        title: `Видалити ${filtered.length} звіт(ів)?`,
-        message:
-          "Буде видалено ВСІ звіти, які зараз у списку (період + пошук). Решта архіву лишиться. Таблиця Google не змінюється.",
-        confirmLabel: `Видалити ${filtered.length}`,
-      });
-      if (!ok) return;
-      await deleteReportsByIds(filtered.map((r) => r.id));
-      await renderForSelectedPeriod();
-      showToast(`Видалено звітів: ${filtered.length}.`);
-    };
-  }
-
   setupEditDialog();
 }
 
 /**
  * EN: Called when the journal screen becomes visible — resets the period to
- *     today (full day) and refreshes the list/summary.
+ *     today 00:00 → the moment the screen is opened, and refreshes the list/summary.
  * UA: Викликається при показі екрана журналу — скидає період на сьогодні
- *     (повна доба) і оновлює список/зведення.
+ *     00:00 → момент відкриття екрана) і оновлює список/зведення.
  */
 export function onJournalScreenShown() {
   savePeriodFilter(getDefaultPeriodFilter());
   applySharedFilterToInputs();
+  syncApplyButton();
   void renderForSelectedPeriod();
+}
+
+/**
+ * EN: Shows one report in the journal list: period set to the report's day
+ *     (up to now for today), cards tab, card scrolled into view and highlighted.
+ * UA: Показує один звіт у журналі: період — день звіту (для сьогодні — до
+ *     поточного моменту), вкладка карток, картку прокручено й підсвічено.
+ * @param {string} reportId
+ */
+export async function focusReportInJournal(reportId) {
+  const report = await getReport(reportId);
+  if (!report) {
+    showToast("Звіт не знайдено в журналі.", { error: true });
+    return;
+  }
+  const f = normalizeFields(report.fields);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(f.date || "") ? f.date : getDefaultPeriodFilter().fromDate;
+  const def = getDefaultPeriodFilter();
+  savePeriodFilter({ fromDate: day, toDate: day, fromTime: "00:00", toTime: day === def.toDate ? def.toTime : "23:59" });
+  applySharedFilterToInputs();
+  syncApplyButton();
+  $("tabJournal")?.click();
+  await renderForSelectedPeriod();
+  const card = document.querySelector(`.journal-card[data-report-id="${CSS.escape(reportId)}"]`);
+  if (!card) return;
+  card.classList.add("is-focused");
+  card.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => card.classList.remove("is-focused"), 4000);
+}
+
+const PERIOD_INPUT_IDS = ["journalFrom", "journalTo", "journalTimeFrom", "journalTimeTo"];
+
+/**
+ * EN: «Застосувати» and «revert» are enabled only while the inputs differ from the applied period.
+ * UA: «Застосувати» і «повернути» активні лише поки поля відрізняються від застосованого періоду.
+ */
+function syncApplyButton() {
+  const btn = $("btnJournalApply");
+  if (!(btn instanceof HTMLButtonElement)) return;
+  const p = loadPeriodFilter();
+  const cur = {
+    fromDate: parseUiDateToIso(($("journalFrom")?.value || "").trim()),
+    toDate: parseUiDateToIso(($("journalTo")?.value || "").trim()),
+    fromTime: formatUiTime(($("journalTimeFrom")?.value || "").trim()),
+    toTime: formatUiTime(($("journalTimeTo")?.value || "").trim()),
+  };
+  const unchanged =
+    cur.fromDate === p.fromDate && cur.toDate === p.toDate && cur.fromTime === p.fromTime && cur.toTime === p.toTime;
+  btn.disabled = unchanged;
+  const revert = $("btnJournalRevert");
+  if (revert instanceof HTMLButtonElement) revert.disabled = unchanged;
 }
 
 function applySharedFilterToInputs() {
@@ -506,7 +531,11 @@ function saveCurrentInputsToSharedFilter() {
   });
 }
 
+/** EN: Latest render wins; older in-flight renders are dropped. UA: Перемагає останній рендер; старі незавершені відкидаються. */
+let renderSeq = 0;
+
 async function renderForSelectedPeriod() {
+  const seq = ++renderSeq;
   const period = loadPeriodFilter();
   const fromIso = period.fromDate || "";
   const toIso = period.toDate || "";
@@ -520,6 +549,13 @@ async function renderForSelectedPeriod() {
 
   const searchRaw = (($("journalSearch")?.value) || "").trim();
   const reports = await listReports();
+  let stockItems = [];
+  try {
+    stockItems = (await getStockView()).items;
+  } catch {
+    /* EN: no stock section if the stock DB is unavailable. UA: без залишків, якщо склад недоступний. */
+  }
+  if (seq !== renderSeq) return;
 
   if (archiveEl) {
     archiveEl.textContent = `Архів (IndexedDB, v2): ${reports.length} з ${REPORTS_LIMIT} звітів.`;
@@ -546,7 +582,8 @@ async function renderForSelectedPeriod() {
   });
 
   if (filtered.length === 0) {
-    summaryEl.textContent = "За обраний період звітів не знайдено.";
+    const stockOnly = buildSummaryText(computeStats([]), period, stockItems).split("\n\n").filter((x) => x.startsWith("Залишки"));
+    summaryEl.textContent = ["За обраний період звітів не знайдено.", ...stockOnly].join("\n\n");
     return;
   }
 
@@ -568,6 +605,7 @@ async function renderForSelectedPeriod() {
 
     const card = document.createElement("div");
     card.className = "journal-card";
+    card.dataset.reportId = item.id;
 
     // ── Header: status dot + summary ──
     const head = document.createElement("div");
@@ -600,7 +638,7 @@ async function renderForSelectedPeriod() {
     cardsEl.appendChild(card);
   }
 
-  summaryEl.textContent = buildSummaryText(stats, period);
+  summaryEl.textContent = buildSummaryText(stats, period, stockItems);
   listedTexts = stats.allTexts;
 }
 
@@ -615,15 +653,17 @@ async function trySendWithFeedback(reportId) {
   if (ok) return;
 
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    window.alert(
-      "Немає мережі. Звіт поставлено в чергу; після з’єднання почекайте або натисніть кнопку відправки ще раз."
+    showToast(
+      "Немає мережі. Звіт поставлено в чергу; після з’єднання почекайте або натисніть кнопку відправки ще раз.",
+      { error: true }
     );
     return;
   }
 
   if (!String(settings.appsScriptUrl || "").trim()) {
-    window.alert(
-      "Не збережено URL веб-застосунку Apps Script. Відкрийте «Дані та інтеграція», вставте URL і збережіть. Без цього рядок у Google Таблиці не з’явиться — помаранчевий маркер означає «зміни тільки в телефоні», а не вже в таблиці."
+    showToast(
+      "Не збережено URL веб-застосунку Apps Script. Відкрийте «Дані та інтеграція», вставте URL і збережіть. Без цього рядок у Google Таблиці не з’явиться — помаранчевий маркер означає «зміни тільки в телефоні», а не вже в таблиці.",
+      { error: true }
     );
     return;
   }
@@ -631,22 +671,25 @@ async function trySendWithFeedback(reportId) {
   const after = await getReport(reportId);
 
   if (after?.syncStatus === SYNC_STATUS.ERROR) {
-    window.alert(
-      "Відправка не вдалася. Перевірте URL, доступ скрипта до таблиці та журнал «Виконання» в Apps Script."
+    showToast(
+      "Відправка не вдалася. Перевірте URL, доступ скрипта до таблиці та журнал «Виконання» в Apps Script.",
+      { error: true }
     );
     return;
   }
 
   if (after?.syncStatus === SYNC_STATUS.RESYNC_REQUIRED) {
-    window.alert(
-      "Зміни досі не записані в таблицю. Спробуйте ще раз або «Відправити список у таблицю», після перевірки інтернету та URL."
+    showToast(
+      "Зміни досі не записані в таблицю. Перевірте інтернет і URL та спробуйте ще раз.",
+      { error: true }
     );
     return;
   }
 
   if (after?.syncStatus === SYNC_STATUS.QUEUED || after?.syncStatus === SYNC_STATUS.SENDING) {
-    window.alert(
-      "Звіт у черзі або надсилається. Зачекайте кілька секунд; якщо статус не зміниться — перевірте з’єднання."
+    showToast(
+      "Звіт у черзі або надсилається. Зачекайте кілька секунд; якщо статус не зміниться — перевірте з’єднання.",
+      { error: true }
     );
   }
 }
@@ -707,10 +750,15 @@ function appendActionIcons(row, item) {
     mk(IC.clock, "Запланувати", async () => {
       const s = await loadSyncSettings();
       const def = s.sendDelayMinutes ?? 60;
-      const v = window.prompt("Затримка (хв)", String(def));
+      const v = await askInput({
+        title: "Запланувати відправку",
+        message: "Через скільки хвилин надіслати звіт у таблицю?",
+        fields: [{ label: "Затримка (хв)", type: "number", value: String(def) }],
+        okLabel: "Запланувати",
+        validate: ([x]) => (/^\d{1,4}$/.test(String(x).trim()) ? null : "Введіть ціле число хвилин (0–9999)."),
+      });
       if (v == null) return;
-      const n = parseInt(v, 10);
-      await scheduleSend(item.id, Number.isFinite(n) ? n : def);
+      await scheduleSend(item.id, parseInt(v[0], 10));
       await renderForSelectedPeriod();
     });
   } else if (st === SYNC_STATUS.SCHEDULED) {

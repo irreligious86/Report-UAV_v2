@@ -7,7 +7,7 @@
  * UA: У `ASSETS` мають бути всі власні `.js`, які імпортує застосунок. Якщо
  *     модуль відсутній — офлайн може зламатися. Підвищуйте `CACHE_NAME` при змінах.
  */
-const CACHE_NAME = 'uav-report-v35';
+const CACHE_NAME = 'uav-report-v37';
 const ASSETS = [
   './',
   './index.html',
@@ -40,17 +40,21 @@ const ASSETS = [
   './js/generate.js',
   './js/form-draft.js',
   './js/confirm-dialog.js',
+  './js/input-dialog.js',
+  './js/archive-limit.js',
   './js/toast.js',
   './js/filters.js',
   './js/date-utils.js',
   './js/ui-native-datetime.js',
   './js/idb-helpers.js',
   './js/logger.js',
+  './js/stock-model.js',
+  './js/stock-store.js',
+  './js/stock-actions.js',
   './js/sync-queue-processor.js',
   './js/navigation.js',
   './js/pwa-install.js',
   './js/pwa-update.js',
-  './js/result-mapping.js',
   './js/journal-stats.js',
   './js/streams.js',
   './js/events.js',
@@ -62,6 +66,7 @@ const ASSETS = [
   './js/screens/settings.js',
   './js/screens/map.js',
   './js/screens/help.js',
+  './js/screens/stock.js',
   './js/crypto/legacy-import.js',
   './js/vendor/mgrs.esm.js',
   './js/vendor/Sortable.min.js',

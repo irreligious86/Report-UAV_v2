@@ -55,8 +55,6 @@
  *        ──────────────────────────────────────────────────
  *        - `trySendReportNow(id)`           — bulk-sends a single report
  *                                              and waits for the drain.
- *        - `enqueueReportsForSheetSync(ids)` — bulk send of the journal
- *                                              filter (skips SCHEDULED).
  *        - `scheduleSend(id, mins)`          — DRAFT → SCHEDULED.
  *        - `cancelScheduledSend(id)`         — SCHEDULED → DRAFT, drop queue.
  *        - `cancelQueuedReport(id)`          — QUEUED/SENDING → DRAFT.
@@ -68,7 +66,6 @@
  *                                              can resend.
  *        - `deleteReportsByIds(ids)`         — delete reports + their queue
  *                                              tasks.
- *        - `deleteAllReports()`              — wipe everything locally.
  *
  *   Legacy v1 archive import lives in `crypto/legacy-import.js`, not here.
  *
@@ -127,9 +124,6 @@
  *        ───────────────────────────────────────────────
  *        - `trySendReportNow(id)`            — bulk-надсилання одного
  *                                               звіту й очікування drain.
- *        - `enqueueReportsForSheetSync(ids)` — масова відправка всього
- *                                               списку журналу
- *                                               (SCHEDULED пропускаємо).
  *        - `scheduleSend(id, mins)`           — DRAFT → SCHEDULED.
  *        - `cancelScheduledSend(id)`          — SCHEDULED → DRAFT,
  *                                                чергу очищаємо.
@@ -143,7 +137,6 @@
  *                                                користувач надіслав зміни.
  *        - `deleteReportsByIds(ids)`          — видалення звітів і їх
  *                                                завдань у черзі.
- *        - `deleteAllReports()`               — чистка локально всього.
  *
  *   Імпорт старого формату v1 — у `crypto/legacy-import.js`, не тут.
  *
@@ -167,6 +160,34 @@ import {
 } from "./sync-service.js";
 
 import { emitReportsChanged } from "./events.js";
+import * as stock from "./stock-actions.js";
+import * as logger from "./logger.js";
+
+/** EN: Result of the last create's stock write-off. UA: Результат списання при останньому створенні. */
+let lastStockResult = { created: [] };
+
+/** @returns {{ created: string[] }} */
+export function getLastStockResult() {
+  return lastStockResult;
+}
+
+/**
+ * EN: Runs a stock step; a stock failure never breaks report saving.
+ * UA: Виконує крок складу; збій складу ніколи не ламає збереження звіту.
+ */
+async function safeStock(label, fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    logger.error(`stock: ${label} failed`, err);
+    try {
+      window.dispatchEvent(new CustomEvent("stockFailed", { detail: { label } }));
+    } catch {
+      /* non-browser */
+    }
+    return null;
+  }
+}
 
 /**
  * EN: Re-export so UI screens can read status constants without importing
@@ -225,7 +246,7 @@ export async function cancelQueuedReport(reportId) {
  *     user-configured send mode (manual / immediate / delayed):
  *
  *       manual    → status DRAFT. Queue is not touched. The user will
- *                   manually press "Send" later (or use the bulk button).
+ *                   manually press "Send" later.
  *       delayed   → status SCHEDULED, with `sendAfter` = now + delay.
  *                   The 60-s tick will mature it into the queue once due.
  *       immediate → status DRAFT in IDB, then enqueue + drain. Note the
@@ -270,6 +291,7 @@ export async function createAndStoreReport(fields) {
 
   const r = createReport(fields, { syncStatus, sendAfter });
   await reportsStore.putReport(r);
+  lastStockResult = (await safeStock("write-off", () => stock.applyReportWriteoffs(r))) || { created: [] };
   emitReportsChanged();
 
   // Спочатку enqueue, потім drain — інакше processSyncQueue() встигає відпрацювати
@@ -332,55 +354,6 @@ export async function trySendReportNow(reportId) {
   await processSyncQueue();
   const after = await reportsStore.getReportById(reportId);
   return after?.syncStatus === SYNC_STATUS.SENT;
-}
-
-/**
- * EN: Statuses that bulk send must NOT touch. We deliberately exclude
- *     SCHEDULED so a delayed send still fires at its planned time and is
- *     not pulled into "send everything now". DRAFT, QUEUED, SENT, ERROR,
- *     RESYNC_REQUIRED — all are eligible for re-upsert.
- * UA: Статуси, які масова відправка НЕ чіпає. Свідомо виключаємо
- *     SCHEDULED — щоб відкладена відправка спрацювала за планом, а не
- *     підхопилась "загальним посиланням все одразу". DRAFT, QUEUED, SENT,
- *     ERROR, RESYNC_REQUIRED — підлягають повторному upsert.
- */
-const BULK_SHEETS_SKIP = new Set([SYNC_STATUS.SCHEDULED]);
-
-/**
- * EN: Bulk version of `trySendReportNow` — used by the journal "Send list to
- *     sheet" button. Filters out SCHEDULED reports, deduplicates ids, runs
- *     `prepare_sheet` once, enqueues each report, then drains the queue.
- *     Already-SENT reports are deliberately allowed: re-upsert is the
- *     correct way to re-create rows after the user manually cleared the
- *     spreadsheet.
- * UA: Масова версія `trySendReportNow` — для кнопки «Відправити список
- *     у таблицю» в журналі. Прибирає SCHEDULED, дедуплікує id, один раз
- *     робить `prepare_sheet`, ставить кожен у чергу і drain. Уже надіслані
- *     SENT теж проходять навмисно — повторний upsert потрібен, коли
- *     користувач вручну почистив таблицю Google.
- * @param {string[]} reportIds
- * @returns {Promise<{ queued: number }>}
- */
-export async function enqueueReportsForSheetSync(reportIds) {
-  const settings = await loadSyncSettings();
-  const urlOk = String(settings.appsScriptUrl || "").trim();
-  if (urlOk) {
-    await postPrepareSheet(settings);
-  }
-
-  const unique = [
-    ...new Set(reportIds.map((id) => String(id || "").trim()).filter(Boolean)),
-  ];
-  let queued = 0;
-  for (const id of unique) {
-    const r = await reportsStore.getReportById(id);
-    if (!r) continue;
-    if (BULK_SHEETS_SKIP.has(r.syncStatus)) continue;
-    await enqueueSendReport(id);
-    queued += 1;
-  }
-  if (queued > 0) await processSyncQueue();
-  return { queued };
 }
 
 /**
@@ -447,6 +420,7 @@ export async function updateReportFieldsDraft(reportId, fields) {
   }
   const next = applyFieldsUpdate(prev, fields, {});
   await reportsStore.putReport(next);
+  await safeStock("resync", () => stock.resyncReportWriteoffs(prev, next));
   emitReportsChanged();
 }
 
@@ -480,6 +454,7 @@ export async function applyCorrectionAfterSent(reportId, fields) {
     locked: false,
   });
   await reportsStore.putReport(next);
+  await safeStock("resync", () => stock.resyncReportWriteoffs(prev, next));
   emitReportsChanged();
 }
 
@@ -492,7 +467,14 @@ export async function applyCorrectionAfterSent(reportId, fields) {
  *     «Видалити список» у журналі та видалення з картки на мапі.
  * @param {string[]} ids
  */
-export async function deleteReportsByIds(ids) {
+/**
+ * EN: Archive cleanup after a backup: removes the reports and their queue
+ *     tasks but does NOT touch the stock (those sorties really happened).
+ * UA: Очищення архіву після бекапу: прибирає звіти та їхні завдання черги,
+ *     але НЕ чіпає склад (ці вильоти справді були).
+ * @param {string[]} ids
+ */
+export async function clearArchiveReports(ids) {
   await reportsStore.deleteReportsByIds(ids);
   for (const id of ids) {
     await queueStore.removeQueueItemsForReport(id);
@@ -500,20 +482,11 @@ export async function deleteReportsByIds(ids) {
   emitReportsChanged();
 }
 
-/**
- * EN: Wipes the local archive — all reports + every queue task. Called from
- *     the Data screen "Delete all reports" button. Does NOT touch the
- *     spreadsheet on Google's side.
- * UA: Стирає локальний архів — усі звіти + всі завдання у черзі.
- *     Викликає кнопка «Видалити всі звіти» на екрані «Дані».
- *     Таблицю Google НЕ чіпає.
- * @returns {Promise<void>}
- */
-export async function deleteAllReports() {
-  await reportsStore.clearAllReports();
-  const items = await queueStore.listQueueItems();
-  for (const q of items) {
-    await queueStore.removeQueueItem(q.queueId);
+export async function deleteReportsByIds(ids) {
+  await reportsStore.deleteReportsByIds(ids);
+  for (const id of ids) {
+    await queueStore.removeQueueItemsForReport(id);
+    await safeStock("reverse", () => stock.reverseReportWriteoffs(id));
   }
   emitReportsChanged();
 }

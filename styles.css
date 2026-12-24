@@ -32,9 +32,15 @@
     0 0 0 2px rgba(85, 243, 255, 0.35),
     0 0 22px rgba(85, 243, 255, 0.25);
 
+  /* EN: iOS-like: thin inner hairline, top highlight, soft drop shadow.
+     UA: У стилі iOS: тонка внутрішня лінія, світлий верхній відблиск, м'яка тінь. */
   --shadow-btn:
-    inset 0 0 0 1px rgba(85, 243, 255, 0.15),
-    0 8px 22px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 0.5px rgba(85, 243, 255, 0.12),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+
+  /* EN: Button corner radius (iOS-like, rounder). UA: Радіус кнопок (як в iOS, кругліший). */
+  --radius-btn: 14px;
 
   --radius: 16px;
 }
@@ -154,24 +160,31 @@ textarea {
 }
 
 button {
-  border-radius: 12px;
-  border: 1px solid rgba(85, 243, 255, 0.28);
-  background: linear-gradient(180deg, rgba(18, 32, 34, 0.95), rgba(10, 15, 16, 0.7));
+  border-radius: var(--radius-btn);
+  border: 1px solid rgba(85, 243, 255, 0.2);
+  background: linear-gradient(180deg, rgba(22, 36, 38, 0.82), rgba(10, 15, 16, 0.62));
   color: var(--label);
-  font-weight: 700;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   cursor: pointer;
   box-shadow: var(--shadow-btn);
-  transition: transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.18s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
 button:active {
-  transform: translateY(2px) scale(0.98);
+  transform: scale(0.97);
+  opacity: 0.82;
 }
 
 .btnSmall {
   padding: 6px 10px;
   font-size: 13px;
-  border-radius: 10px;
+  border-radius: 11px;
 }
 
 /* ========================================================= */
@@ -181,8 +194,8 @@ button:active {
 .btn-apply {
   margin-top: 8px;
   padding: 10px 18px;
-  border: 1px solid rgba(0, 255, 102, 0.55);
-  border-radius: 14px;
+  border: 1px solid rgba(0, 255, 102, 0.45);
+  border-radius: var(--radius-btn);
   background: linear-gradient(180deg, rgba(0, 255, 102, 0.18), rgba(0, 0, 0, 0.5));
   color: var(--value);
   font-weight: 800;
@@ -199,8 +212,40 @@ button:active {
     0 0 6px rgba(85, 243, 255, 0.35);
 }
 
+.journal-summary-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.journal-summary-actions > .btn {
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
+.journal-apply-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.btn-revert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+}
+
+.btn-apply:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: default;
+}
+
 .btn-apply:active {
-  transform: translateY(2px) scale(0.97);
+  transform: scale(0.97);
   box-shadow: 0 0 12px rgba(0, 255, 102, 0.25);
 }
 
@@ -674,11 +719,11 @@ input.ui-time {
 .tab {
   flex: 1;
   padding: 10px 12px;
-  border: 1px solid rgba(85, 243, 255, 0.28);
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(18, 32, 34, 0.95), rgba(10, 15, 16, 0.7));
+  border: 1px solid rgba(85, 243, 255, 0.2);
+  border-radius: var(--radius-btn);
+  background: linear-gradient(180deg, rgba(22, 36, 38, 0.82), rgba(10, 15, 16, 0.62));
   color: var(--label);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   box-shadow: var(--shadow-btn);
 }
@@ -861,26 +906,7 @@ input.ui-time {
   transform: translateY(1px) scale(0.99);
 }
 
-.journal-btn-danger {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-.journal-toolbar .journal-btn-danger {
-  border-color: rgba(255, 77, 109, 0.9);
-  border-width: 2px;
-  color: #fff;
-  background: linear-gradient(180deg, rgba(140, 40, 65, 0.9), rgba(45, 14, 22, 0.95));
-  box-shadow:
-    0 0 18px rgba(255, 77, 109, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.journal-toolbar .journal-btn-danger:active {
-  box-shadow: 0 0 12px rgba(255, 77, 109, 0.22);
-}
-
-.journal-toolbar > .btn:not(.journal-btn-danger):hover {
+.journal-toolbar > .btn:hover {
   border-color: rgba(0, 255, 102, 0.45);
   box-shadow:
     0 0 20px rgba(0, 255, 102, 0.15),
@@ -1114,6 +1140,11 @@ input.ui-time {
   display: none;
 }
 
+.journal-card.is-focused {
+  border-color: rgba(0, 255, 102, 0.9);
+  box-shadow: 0 0 22px rgba(0, 255, 102, 0.35);
+}
+
 .journal-card {
   padding: 12px;
   border: 1px solid var(--stroke);
@@ -1321,21 +1352,10 @@ input.ui-time {
   background: rgba(85, 243, 255, 0.14);
   border-color: rgba(85, 243, 255, 0.7);
 }
-/* Danger = delete; always last, set apart from the other actions by a divider */
+/* Danger = delete; always last */
 .card-action-icon.danger {
-  position: relative;
-  margin-left: 8px;
   color: var(--danger);
   border-color: rgba(255, 77, 109, 0.35);
-}
-.card-action-icon.danger::before {
-  content: "";
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: -9px;
-  width: 1px;
-  background: var(--stroke2);
 }
 .card-action-icon.danger:hover,
 .card-action-icon.danger:active {
@@ -1433,16 +1453,6 @@ input.ui-time {
 }
 .data-section:last-child {
   border-bottom: none;
-}
-
-.data-section-danger {
-  margin-top: 8px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 77, 109, 0.35);
-}
-
-.data-section-danger .data-section-title {
-  color: rgba(255, 200, 200, 0.98);
 }
 
 .data-section-title {
@@ -1739,6 +1749,7 @@ input.ui-time {
 }
 
 /* Delete icon button */
+.listEditBtn,
 .listDeleteBtn {
   display: flex;
   align-items: center;
@@ -1751,6 +1762,18 @@ input.ui-time {
   background: rgba(255, 255, 255, 0.06);
   color: rgba(255, 255, 255, 0.65);
   cursor: pointer;
+}
+
+.listEditBtn:hover {
+  background: rgba(85, 243, 255, 0.14);
+  color: var(--label);
+}
+
+.lists-item-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 16px;
 }
 
 .listDeleteBtn:hover {
@@ -2145,54 +2168,16 @@ input.ui-time {
   padding: 10px 14px 0;
 }
 
-.map-report-actions-primary {
-  display: flex;
+.map-report-open-journal {
   flex: 1 1 auto;
-  min-width: 0;
-  gap: 10px;
-}
-
-.map-report-actions-primary .btn {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 46px;
-  font-weight: 800;
-  font-size: 15px;
-}
-
-.map-report-delete-icon {
-  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  min-width: 46px;
-  height: 46px;
-  padding: 0;
-  margin: 0;
-  border-radius: 12px;
-  border: 2px solid rgba(255, 77, 109, 0.65);
-  background: rgba(255, 77, 109, 0.12);
-  color: rgba(255, 120, 140, 0.98);
-  cursor: pointer;
-  box-shadow: var(--shadow-btn);
-  transition: transform 0.1s, border-color 0.15s, background 0.15s;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.map-report-delete-icon:hover {
-  border-color: rgba(255, 77, 109, 0.95);
-  background: rgba(255, 77, 109, 0.2);
-  color: #fff;
-}
-
-.map-report-delete-icon:active {
-  transform: translateY(1px) scale(0.97);
-}
-
-.map-report-delete-icon svg {
-  display: block;
-  pointer-events: none;
+  gap: 8px;
+  min-height: 46px;
+  border-color: rgba(85, 243, 255, 0.45);
+  font-weight: 800;
+  font-size: 15px;
 }
 
 .map-report-content-wrap {
@@ -2249,28 +2234,6 @@ input.ui-time {
   .map-report-actions {
     padding: 8px 10px 0;
     gap: 8px;
-  }
-
-  .map-report-actions-primary {
-    gap: 8px;
-  }
-
-  .map-report-actions-primary .btn {
-    min-height: 46px;
-    font-size: 15px;
-    padding: 12px 10px;
-  }
-
-  .map-report-delete-icon {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    border-radius: 11px;
-  }
-
-  .map-report-delete-icon svg {
-    width: 20px;
-    height: 20px;
   }
 
   .map-report-content-wrap {
@@ -2457,15 +2420,11 @@ input.ui-time {
 .help-hero-tag {
   display: inline-block;
   margin-bottom: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(85, 243, 255, 0.85);
-  border: 1px solid rgba(85, 243, 255, 0.22);
-  background: rgba(0, 0, 0, 0.25);
 }
 
 .help-hero-title {
@@ -2507,6 +2466,14 @@ input.ui-time {
   cursor: pointer;
   box-shadow: var(--shadow-btn);
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.help-hero-share {
+  width: auto;
+  gap: 8px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
 }
 
 .help-hero-toggle:hover,
@@ -2554,60 +2521,6 @@ input.ui-time {
 .help-hero-btn-icon {
   flex-shrink: 0;
   opacity: 0.85;
-}
-
-/* EN: Sticky TOC chips. UA: Липка навігація по розділах. */
-.help-toc {
-  position: sticky;
-  top: 6px;
-  z-index: 3;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 18px;
-  padding: 10px 4px 12px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(5, 5, 7, 0.92), rgba(5, 5, 7, 0.55));
-  border: 1px solid rgba(85, 243, 255, 0.1);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-}
-
-.help-chip {
-  flex: 1 1 auto;
-  min-width: min(140px, 100%);
-  padding: 8px 10px;
-  border-radius: 10px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  border: 1px solid rgba(85, 243, 255, 0.15);
-  background: rgba(0, 0, 0, 0.28);
-  color: rgba(122, 167, 169, 0.95);
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease,
-    transform 0.1s ease;
-}
-
-.help-chip:hover,
-.help-chip:focus-visible {
-  border-color: rgba(85, 243, 255, 0.45);
-  color: var(--label);
-  outline: none;
-}
-
-.help-chip.is-active {
-  border-color: rgba(0, 255, 102, 0.45);
-  background: rgba(0, 255, 102, 0.08);
-  color: var(--value);
-  box-shadow: 0 0 12px rgba(0, 255, 102, 0.12);
-}
-
-.help-chip--accent {
-  border-color: rgba(0, 255, 102, 0.28);
-  background: rgba(0, 255, 102, 0.06);
 }
 
 /* EN: Feature grid (section 1). UA: Сітка можливостей. */
@@ -2699,8 +2612,8 @@ input.ui-time {
   padding: 12px 14px;
   padding-inline-start: 14px;
   border-radius: 12px;
-  border: 1px dashed rgba(0, 255, 102, 0.28);
-  background: rgba(0, 255, 102, 0.04);
+  border: 1px dashed rgba(0, 255, 102, 0.16);
+  background: rgba(0, 255, 102, 0.02);
   font-size: 0.94rem;
   line-height: 1.62;
 }
@@ -3062,18 +2975,7 @@ input.ui-time {
   margin: 0 14px 14px;
 }
 
-.help-section--pwa {
-  box-shadow: inset 3px 0 0 rgba(0, 255, 102, 0.55);
-  background:
-    linear-gradient(135deg, rgba(0, 255, 102, 0.1), transparent 55%),
-    rgba(10, 15, 16, 0.6);
-}
-
 @media (max-width: 480px) {
-  .help-toc {
-    top: 2px;
-  }
-
   .help-hero {
     padding: 14px 14px 12px;
   }
@@ -3113,29 +3015,12 @@ input.ui-time {
   margin: 0 0 18px;
   padding: 14px 14px 14px 16px;
   border-radius: 14px;
-  background:
-    linear-gradient(135deg, rgba(85, 243, 255, 0.06), transparent 42%),
-    rgba(10, 15, 16, 0.55);
-  border: 1px solid rgba(85, 243, 255, 0.12);
-  box-shadow: inset 3px 0 0 rgba(0, 255, 102, 0.45);
+  background: rgba(10, 15, 16, 0.45);
+  border: 1px solid rgba(85, 243, 255, 0.1);
 }
 
 .help-section:last-child {
   margin-bottom: 0;
-}
-
-.help-section--crypto {
-  box-shadow: inset 3px 0 0 rgba(85, 243, 255, 0.55);
-  background:
-    linear-gradient(135deg, rgba(85, 243, 255, 0.09), transparent 50%),
-    rgba(10, 15, 16, 0.6);
-}
-
-.help-section--contacts {
-  box-shadow: inset 3px 0 0 rgba(0, 255, 102, 0.5);
-  background:
-    linear-gradient(145deg, rgba(0, 255, 102, 0.06), transparent 40%),
-    rgba(10, 15, 16, 0.55);
 }
 
 .help-section-title {
@@ -3147,7 +3032,7 @@ input.ui-time {
   font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: 0.02em;
-  color: var(--label);
+  color: rgba(85, 243, 255, 0.85);
   line-height: 1.25;
 }
 
@@ -3161,10 +3046,10 @@ input.ui-time {
   padding: 0 6px;
   border-radius: 10px;
   font-size: 0.95rem;
-  font-weight: 900;
-  color: var(--bg);
-  background: linear-gradient(145deg, rgba(85, 243, 255, 0.95), rgba(0, 255, 102, 0.85));
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  font-weight: 800;
+  color: rgba(85, 243, 255, 0.85);
+  background: transparent;
+  border: 1px solid rgba(85, 243, 255, 0.3);
 }
 
 .help-section-heading-text {
@@ -3215,8 +3100,8 @@ input.ui-time {
   margin: 8px 0 12px;
   padding: 12px 14px 12px 18px;
   border-radius: 12px;
-  border: 1px dashed rgba(0, 255, 102, 0.28);
-  background: rgba(0, 255, 102, 0.04);
+  border: 1px dashed rgba(0, 255, 102, 0.16);
+  background: rgba(0, 255, 102, 0.02);
   font-size: 0.94rem;
   line-height: 1.62;
 }
@@ -3226,8 +3111,8 @@ input.ui-time {
   margin: 12px 0;
   padding: 11px 13px;
   border-radius: 11px;
-  border-left: 3px solid rgba(85, 243, 255, 0.35);
-  background: rgba(85, 243, 255, 0.05);
+  border-left: 2px solid rgba(85, 243, 255, 0.18);
+  background: rgba(85, 243, 255, 0.025);
   line-height: 1.55;
   font-size: 0.96rem;
 }
@@ -3258,25 +3143,25 @@ input.ui-time {
 }
 
 .help-callout--action {
-  border-color: rgba(0, 255, 102, 0.28);
-  background: rgba(0, 255, 102, 0.08);
+  border-color: rgba(0, 255, 102, 0.16);
+  background: rgba(0, 255, 102, 0.03);
 }
 
 .help-callout--tip {
-  border-color: rgba(85, 243, 255, 0.32);
-  background: rgba(85, 243, 255, 0.07);
+  border-color: rgba(85, 243, 255, 0.16);
+  background: rgba(85, 243, 255, 0.03);
 }
 
 .help-callout--warn {
-  border-color: rgba(255, 180, 72, 0.35);
-  background: rgba(255, 180, 72, 0.08);
-  color: rgba(255, 220, 170, 0.98);
+  border-color: rgba(255, 180, 72, 0.22);
+  background: rgba(255, 180, 72, 0.04);
+  color: rgba(240, 222, 196, 0.92);
 }
 
 .help-callout--security {
-  border-color: rgba(255, 77, 109, 0.35);
-  background: rgba(255, 77, 109, 0.07);
-  color: rgba(255, 200, 210, 0.96);
+  border-color: rgba(255, 77, 109, 0.22);
+  background: rgba(255, 77, 109, 0.035);
+  color: rgba(240, 210, 215, 0.92);
   font-size: 0.9rem;
 }
 
@@ -3329,8 +3214,9 @@ input.ui-time {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: var(--bg);
-  background: linear-gradient(160deg, rgba(85, 243, 255, 0.95), rgba(0, 255, 102, 0.75));
+  color: rgba(85, 243, 255, 0.85);
+  background: transparent;
+  border: 1px solid rgba(85, 243, 255, 0.3);
 }
 
 .help-contact-body {
@@ -3355,13 +3241,6 @@ input.ui-time {
 /* ── Нові стилі для допоміжних елементів довідки ────────────────────────── */
 
 /* Розділ «Дані та інтеграція» — сино-фіолетовий акцент */
-.help-section--data {
-  box-shadow: inset 3px 0 0 rgba(85, 200, 255, 0.6);
-  background:
-    linear-gradient(135deg, rgba(85, 200, 255, 0.08), transparent 48%),
-    rgba(10, 15, 16, 0.6);
-}
-
 /* Рядок іконок-дій картки (легенда) */
 .help-icon-legend {
   display: flex;
@@ -3483,91 +3362,6 @@ input.ui-time {
 }
 
 /* ========================================================= */
-/* Блок посилання на v1                                      */
-/* ========================================================= */
-
-.help-section--v1-link {
-  margin-top: 28px;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  border: none;
-}
-
-.v1-link-block {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.v1-link-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  opacity: 0.7;
-}
-
-.v1-link-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 18px;
-  border-radius: 12px;
-  border: 1px solid rgba(85, 243, 255, 0.15);
-  background:
-    linear-gradient(145deg, rgba(85, 243, 255, 0.05), transparent 60%),
-    rgba(10, 15, 16, 0.65);
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 0.88rem;
-  transition: border-color 0.2s, background 0.2s, color 0.2s;
-}
-
-.v1-link-card:hover,
-.v1-link-card:focus-visible {
-  border-color: rgba(85, 243, 255, 0.4);
-  background: rgba(85, 243, 255, 0.08);
-  color: var(--label);
-  outline: none;
-}
-
-.v1-link-card:active {
-  transform: scale(0.98);
-}
-
-.v1-link-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 8px;
-  background: rgba(85, 243, 255, 0.08);
-  border: 1px solid rgba(85, 243, 255, 0.2);
-  color: var(--label);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-.v1-link-text {
-  flex: 1;
-}
-
-.v1-link-arrow {
-  flex-shrink: 0;
-  opacity: 0.5;
-  transition: opacity 0.2s;
-}
-
-.v1-link-card:hover .v1-link-arrow {
-  opacity: 1;
-}
-
-/* ========================================================= */
 /* PWA install button                                        */
 /* ========================================================= */
 
@@ -3620,4 +3414,248 @@ input.ui-time {
 .pwa-install-btn-icon {
   flex-shrink: 0;
   opacity: 0.8;
+}
+/* ========================================================= */
+/* Stock screen (js/screens/stock.js)                        */
+/* ========================================================= */
+
+.stock-hint {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.stock-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.stock-row {
+  padding: 10px 12px;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.stock-row-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stock-row-name {
+  flex: 1 1 auto;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--value);
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stock-row-balance {
+  min-width: 48px;
+  color: var(--value);
+  font-size: 22px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.stock-row-balance.stock-low {
+  color: var(--danger);
+}
+
+.stock-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.stock-row-actions > .btn {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 6px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.stock-history {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--stroke);
+  font-size: 13px;
+}
+
+.stock-rename {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.stock-history-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 0;
+}
+
+.stock-history-item.is-undone {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.stock-history-when {
+  color: var(--muted);
+}
+
+.stock-history-type {
+  color: var(--label);
+  font-weight: 700;
+}
+
+.stock-history-qty {
+  color: var(--value);
+  font-weight: 800;
+}
+
+.stock-history-note {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+
+.stock-undo {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.stock-history-empty {
+  color: var(--muted);
+}
+
+.stock-dialog {
+  max-width: calc(100vw - 32px);
+  width: min(420px, 100%);
+  padding: 0;
+  border: 1px solid rgba(0, 255, 102, 0.45);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(10, 15, 16, 0.98), rgba(10, 15, 16, 0.92));
+  color: var(--value);
+  box-shadow: var(--shadow-btn);
+}
+
+.stock-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.stock-dialog-inner {
+  padding: 16px;
+}
+
+.stock-dialog-title {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.stock-dialog-sub {
+  margin: 4px 0 10px;
+  color: var(--label);
+  font-size: 14px;
+}
+
+/* EN: [hidden] must win over label display rules. UA: [hidden] має перемагати display у label. */
+.stock-dialog [hidden] {
+  display: none !important;
+}
+
+.input-dialog-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.input-dialog-row > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.input-dialog-reveal {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.input-dialog-reveal.is-on {
+  color: var(--value);
+  border-color: rgba(0, 255, 102, 0.45);
+}
+
+.stock-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.stock-suggest-item {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+}
+
+.stock-add-new {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+}
+
+.stock-dialog-error {
+  min-height: 18px;
+  margin-top: 6px;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* ========================================================= */
+/* Help: depth from soft shadows instead of outline borders  */
+/* ========================================================= */
+
+.help-card :is(.help-hero, .help-section, .help-sub, .pwa-guide, .help-feature, .help-tip,
+  .pwa-cta, .help-callout, .help-subblock, .help-contact-card, .help-icon-legend) {
+  border-color: transparent;
+  border-left-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 6px 16px rgba(0, 0, 0, 0.38);
+}
+
+/* EN: Nested blocks sit lower — lighter shadow. UA: Вкладені блоки — легша тінь. */
+.help-section :is(.help-sub, .pwa-guide, .help-feature, .help-tip, .pwa-cta, .help-callout,
+  .help-subblock, .help-contact-card, .help-icon-legend) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 3px 10px rgba(0, 0, 0, 0.32);
 }

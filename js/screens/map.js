@@ -22,7 +22,8 @@
  *     - Group overlay: appears when the user clicks a marker that holds
  *       multiple reports — lists them sorted by impact time (newest
  *       first), each item opens the single-report overlay.
- *     - Single overlay: shows full text, copy / share / delete buttons.
+ *     - Single overlay: shows full text and «Відкрити в журналі» (edit,
+ *       share and delete live in the journal).
  *
  *   Fullscreen mode (`mapToggleFullscreen`) expands the map under the
  *   title bar; navigating away resets it (see `resetMapLayout`,
@@ -49,8 +50,8 @@
  *     - Group overlay: зʼявляється на кліку по маркеру з кількома
  *       звітами — показує список (новіші зверху); тап по елементу
  *       відкриває одиничну накладку.
- *     - Single overlay: повний текст, кнопки «копіювати / поширити /
- *       видалити».
+ *     - Single overlay: повний текст і «Відкрити в журналі» (редагування,
+ *       поширення й видалення — у журналі).
  *
  *   Повноекранний режим (`mapToggleFullscreen`) розгортає мапу під
  *   заголовком; перехід на інший екран згортає її (див. `resetMapLayout`,
@@ -59,12 +60,9 @@
  * @module screens/map
  */
 
-import { listReports, deleteReportsByIds } from "../report-actions.js";
+import { listReports } from "../report-actions.js";
 import { STORAGE_KEY_MAP_BASEMAP } from "../constants.js";
 import { $, isoToDDMMYYYY } from "../utils.js";
-import { showToast } from "../toast.js";
-import { copyText } from "../clipboard.js";
-import { confirmDeletion } from "../confirm-dialog.js";
 // EN: Vendored copy — a static import from a CDN would break the whole module
 //     graph (and therefore the app boot) when the device is offline.
 // UA: Локальна копія — статичний імпорт із CDN ламає весь граф модулів
@@ -72,6 +70,7 @@ import { confirmDeletion } from "../confirm-dialog.js";
 import { toPoint } from "../vendor/mgrs.esm.js";
 import {
   loadPeriodFilter,
+  refreshAutoPeriodFilter,
   isWithinPeriodFilter,
   getImpactTimestampForReport,
 } from "../filters.js";
@@ -213,37 +212,6 @@ function resolveReportStorageId(report) {
   return String(report.id).trim() || null;
 }
 
-async function shareReportText(report) {
-  const text = String(report?.text || "").trim();
-  if (!text) {
-    showToast("Немає тексту для поширення.", { error: true });
-    return;
-  }
-
-  try {
-    if (navigator.share) {
-      await navigator.share({
-        title: "Звіт місії",
-        text,
-      });
-      showToast("Звіт передано в меню поширення.");
-      return;
-    }
-
-    const copied = await copyText(text);
-    if (copied) showToast("Меню поширення недоступне. Текст скопійовано.");
-    else showToast("Меню поширення недоступне.", { error: true });
-  } catch (err) {
-    if (err && err.name === "AbortError") {
-      return;
-    }
-
-    const copied = await copyText(text);
-    if (copied) showToast("Не вдалося відкрити поширення. Текст скопійовано.");
-    else showToast("Не вдалося відкрити поширення.", { error: true });
-  }
-}
-
 function renderSingleReportOverlay(report, group = null) {
   const reportOverlay = $("mapReportOverlay");
   const titleEl = $("mapReportTitle");
@@ -258,6 +226,8 @@ function renderSingleReportOverlay(report, group = null) {
   titleEl.textContent = buildMissionListTitle(report || null);
   subtitleEl.textContent = coordsFromReport(report || null) || "";
   contentEl.textContent = report?.text || "";
+  const openJournalBtn = $("mapReportOpenJournalBtn");
+  if (openJournalBtn) openJournalBtn.dataset.reportId = resolveReportStorageId(report) || "";
 
   openMapOverlay(reportOverlay);
 }
@@ -313,9 +283,7 @@ function initMapOverlays() {
   const groupCloseBtn = $("mapGroupCloseBtn");
   const reportCloseBtn = $("mapReportCloseBtn");
   const reportBackBtn = $("mapReportBackBtn");
-  const copyBtn = $("mapReportCopyBtn");
-  const shareBtn = $("mapReportShareBtn");
-  const deleteBtn = $("mapReportDeleteBtn");
+  const openJournalBtn = $("mapReportOpenJournalBtn");
 
   if (groupCloseBtn) {
     groupCloseBtn.onclick = () => closeMapOverlay(groupOverlay);
@@ -351,48 +319,15 @@ function initMapOverlays() {
     });
   });
 
-  if (copyBtn) {
-    copyBtn.onclick = async () => {
-      const text = String(activeReport?.text || "").trim();
-      if (!text) {
-        showToast("Немає тексту для копіювання.", { error: true });
-        return;
-      }
-
-      const ok = await copyText(text);
-      if (ok) showToast("Звіт скопійовано.");
-      else showToast("Помилка копіювання.", { error: true });
-    };
-  }
-
-  if (shareBtn) {
-    shareBtn.onclick = async () => {
-      await shareReportText(activeReport);
-    };
-  }
-
-  if (deleteBtn) {
-    deleteBtn.onclick = async () => {
-      const rid = resolveReportStorageId(activeReport);
-      if (!rid) {
-        showToast("Не вдалося знайти запис у журналі для видалення.", { error: true });
-        return;
-      }
-      const ok = await confirmDeletion({
-        title: "Видалити звіт?",
-        message: "Звіт буде видалено з архіву на цьому пристрої. Таблиця Google не змінюється.",
-        details: String(activeReport?.text || ""),
-      });
-      if (!ok) return;
-
-      await deleteReportsByIds([rid]);
-      showToast("Звіт видалено з архіву.");
-
+  if (openJournalBtn) {
+    openJournalBtn.onclick = () => {
+      const id = openJournalBtn.dataset.reportId;
+      if (!id) return;
       activeReport = null;
       activeMissionGroup = null;
       closeMapOverlay(reportOverlay);
       closeMapOverlay(groupOverlay);
-      void renderReportsOnMap();
+      window.dispatchEvent(new CustomEvent("openReportInJournal", { detail: { id } }));
     };
   }
 }
@@ -635,6 +570,7 @@ export function initMapScreen() {
  */
 export function onMapScreenShown() {
   if (!map) return;
+  refreshAutoPeriodFilter();
 
   // Leaflet needs a size refresh when map was hidden.
   window.setTimeout(() => {

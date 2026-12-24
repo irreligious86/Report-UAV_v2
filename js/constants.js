@@ -16,7 +16,10 @@
  *     `index.html` (перевіряє `npm run verify`). На реліз — підняти
  *     `CACHE_NAME` у `sw.js`.
  */
-export const APP_VERSION = "2.1";
+export const APP_VERSION = "2.2";
+
+/** EN: Public production URL — what "Share the app" sends. UA: Публічна адреса застосунку — її надсилає «Поділитися». */
+export const APP_PUBLIC_URL = "https://irreligious86.github.io/Report-UAV_v2/";
 
 /** EN: Relative URL of list defaults (drones, results, …). UA: Відносний URL списків за замовчуванням. */
 export const CONFIG_URL = "./config.json";
@@ -38,6 +41,9 @@ export const FORM_TEXT_FIELD_MAX_LENGTH = 32;
 
 /** EN: Max reports in IndexedDB; bulk import may drop oldest. UA: Максимум звітів у IndexedDB; при імпорті старі можуть відсіктися. */
 export const REPORTS_LIMIT = 1000;
+
+/** EN: Highest crew sortie number. UA: Найбільший номер вильоту екіпажу. */
+export const COUNTER_MAX = 100;
 
 /** EN: User overrides for `config.json` lists (settings screen). UA: Перевизначення списків з `config.json` (екран налаштувань). */
 export const STORAGE_KEY_CONFIG_OVERRIDES = "uav_report_config_overrides_v1";

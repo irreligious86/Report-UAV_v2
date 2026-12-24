@@ -33,20 +33,25 @@ const STORAGE_KEY_PERIOD_FILTER = "uav_period_filter_v2";
  * @property {string} toDate
  * @property {string} fromTime — EN: "HH:MM". / UA: "ГГ:ХХ".
  * @property {string} toTime
+ * @property {boolean} [auto] — EN: default period that follows «now». UA: типовий період, що йде за «зараз».
  */
 
 /**
- * EN: Returns the default filter — today 00:00–23:59 (full current day, local time).
- * UA: Повертає фільтр за замовчуванням — сьогодні 00:00–23:59 (повні поточні доби).
+ * EN: Returns the default filter — today from 00:00 to the current minute (local time).
+ * UA: Повертає фільтр за замовчуванням — сьогодні від 00:00 до поточної хвилини (місцевий час).
  * @returns {PeriodFilter}
  */
 export function getDefaultPeriodFilter() {
+  const now = new Date();
   const today = todayISO();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
   return {
     fromDate: today,
     toDate: today,
     fromTime: "00:00",
-    toTime: "23:59",
+    toTime: `${hh}:${mm}`,
+    auto: true,
   };
 }
 
@@ -69,6 +74,7 @@ export function loadPeriodFilter() {
       toDate: _normalizeDateToISO(parsed?.toDate) || def.toDate,
       fromTime: parsed?.fromTime || def.fromTime,
       toTime: parsed?.toTime || def.toTime,
+      auto: parsed?.auto === true,
     };
   } catch (err) {
     logger.debug("loadPeriodFilter fallback", err);
@@ -89,6 +95,9 @@ export function savePeriodFilter(filter) {
     toDate: _normalizeDateToISO(filter?.toDate) || def.toDate,
     fromTime: filter?.fromTime || def.fromTime,
     toTime: filter?.toTime || def.toTime,
+    // EN: true = default «today until now», refreshed by screens; false = user-chosen.
+    // UA: true = типовий «сьогодні до зараз», екрани його оновлюють; false = обраний користувачем.
+    auto: filter?.auto === true,
   };
   localStorage.setItem(STORAGE_KEY_PERIOD_FILTER, JSON.stringify(normalized));
 }
@@ -152,6 +161,14 @@ export function normalizeDateToISO(dateStr) {
  * @param {{ fields?: import("./report-format.js").ReportFields, createdAt?: string }} report
  * @returns {number|null}
  */
+/**
+ * EN: If the saved period is the automatic one, move it to «today until now».
+ * UA: Якщо збережений період автоматичний — оновити до «сьогодні до зараз».
+ */
+export function refreshAutoPeriodFilter() {
+  if (loadPeriodFilter().auto) savePeriodFilter(getDefaultPeriodFilter());
+}
+
 export function getImpactTimestampForReport(report) {
   if (!report?.fields) return null;
   const ms = getImpactTimestampMs(report.fields);

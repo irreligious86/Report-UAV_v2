@@ -26,11 +26,6 @@
  *          passphrase, decrypts, merges into the local DB (newest-wins
  *          by id), notifies UI to refresh.
  *
- *     3) Danger zone — "Delete all reports"
- *        - Confirms, calls `report-actions.deleteAllReports`, fires
- *          `reportsChanged` so the journal reloads.
- *        - Does NOT touch the spreadsheet on Google's side.
- *
  * UA:
  *   Раніше ці три речі були розкидані по журналу та налаштуваннях. Тут
  *   все звʼязано з «передачею даних» лежить в одній вкладці.
@@ -54,14 +49,10 @@
  *          розшифровуємо, зливаємо у локальну БД (за id перемагає файл),
  *          сповіщаємо UI про оновлення.
  *
- *     3) Небезпечна зона — «Видалити всі звіти»
- *        - Підтвердження, виклик `report-actions.deleteAllReports`,
- *          подія `reportsChanged` — журнал перевантажиться.
- *        - Таблицю Google НЕ чіпає.
- *
  * @module screens/data
  */
 
+import { askInput } from "../input-dialog.js";
 import { $ } from "../utils.js";
 import {
   loadSyncSettings,
@@ -74,7 +65,6 @@ import {
   exportEncryptedReports,
   importEncryptedReports,
 } from "../crypto/importExport.js";
-import { deleteAllReports, listReports } from "../report-actions.js";
 import { confirmDeletion } from "../confirm-dialog.js";
 import { emitReportsChanged } from "../events.js";
 
@@ -98,7 +88,6 @@ export async function initDataScreen() {
 
   await bindIntegrationForm();
   bindTransferButtons();
-  bindDeleteAllReports();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -256,30 +245,6 @@ function setIntegrationStatus(msg, isError = false) {
 // Encrypted backup (export / import)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function bindDeleteAllReports() {
-  const btn = $("btnDataDeleteAllReports");
-  if (!btn) return;
-  btn.onclick = async () => {
-    const list = await listReports();
-    if (list.length === 0) {
-      window.alert("Архів уже порожній.");
-      return;
-    }
-    const ok = await confirmDeletion({
-      title: `Видалити всі ${list.length} звіт(ів)?`,
-      message:
-        "Буде очищено ВЕСЬ архів на цьому пристрої. Якщо резервної копії немає — спочатку зробіть експорт. Таблиця Google не змінюється.",
-      confirmLabel: "Видалити все",
-      finalMessage: `Усі ${list.length} звіт(ів) зникнуть назавжди. Відновити можна буде лише з резервної копії.`,
-    });
-    if (!ok) return;
-    // EN: deleteAllReports() emits `reportsChanged` itself.
-    // UA: deleteAllReports() сам емітує `reportsChanged`.
-    await deleteAllReports();
-    setArchiveStatus(`Архів очищено (було ${list.length} звітів).`);
-  };
-}
-
 function bindTransferButtons() {
   const btnExport   = $("btnExportEncrypted");
   const btnImport   = $("btnImportEncrypted");
@@ -309,12 +274,18 @@ function bindTransferButtons() {
 async function handleExport() {
   try {
     setTransferStatus("Підготовка експорту…");
-    const key1 = promptKey("Введи ключ шифрування для експорту");
-    if (key1 == null) { setTransferStatus("Експорт скасовано."); return; }
-    const key2 = promptKey("Повтори ключ шифрування");
-    if (key2 == null) { setTransferStatus("Експорт скасовано."); return; }
-    if (key1 !== key2) throw new Error("Ключі не співпадають.");
-    const result = await exportEncryptedReports(key1);
+    const keys = await askInput({
+      title: "Ключ шифрування",
+      message: "Без цього ключа файл не відкрити. Запам'ятайте або запишіть його.",
+      fields: [
+        { label: "Ключ", type: "password" },
+        { label: "Повторіть ключ", type: "password" },
+      ],
+      okLabel: "Експортувати",
+      validate: ([a, b]) => (!a ? "Введіть ключ." : a !== b ? "Ключі не співпадають." : null),
+    });
+    if (keys == null) { setTransferStatus("Експорт скасовано."); return; }
+    const result = await exportEncryptedReports(keys[0]);
     setTransferStatus(
       `Експорт завершено. Файл: ${result.fileName}. Записів: ${result.count}.`
     );
@@ -330,9 +301,15 @@ async function handleExport() {
 async function handleImport(file) {
   try {
     setTransferStatus(`Імпорт файлу "${file.name}"…`);
-    const key = promptKey("Введи ключ для розшифрування файлу");
-    if (key == null) { setTransferStatus("Імпорт скасовано."); return; }
-    const result = await importEncryptedReports(file, key);
+    const keys = await askInput({
+      title: "Ключ для розшифрування",
+      message: file.name,
+      fields: [{ label: "Ключ", type: "password" }],
+      okLabel: "Імпортувати",
+      validate: ([a]) => (!a ? "Введіть ключ." : null),
+    });
+    if (keys == null) { setTransferStatus("Імпорт скасовано."); return; }
+    const result = await importEncryptedReports(file, keys[0]);
     setTransferStatus(
       `Імпорт завершено. Було: ${result.before}, у файлі: ${result.imported}, додано: ${result.added}, стало: ${result.after}.`
     );
@@ -357,15 +334,6 @@ function setTransferStatus(msg, isError) {
 }
 
 /**
- * EN: Status line of the «Очистити архів» block.
- * UA: Рядок статусу блоку «Очистити архів».
- * @param {string} msg
- */
-function setArchiveStatus(msg) {
-  setStatusLine_("dataArchiveStatus", msg, false);
-}
-
-/**
  * @param {string} id
  * @param {string} msg
  * @param {boolean} [isError]
@@ -375,15 +343,6 @@ function setStatusLine_(id, msg, isError) {
   if (!el) return;
   el.textContent = msg;
   el.classList.toggle("error", !!isError);
-}
-
-/**
- * Prompt for an encryption key.
- * @param {string} message
- * @returns {string|null}
- */
-function promptKey(message) {
-  return window.prompt(message);
 }
 
 /**
