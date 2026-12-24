@@ -2350,6 +2350,9 @@ input.ui-time {
 /* ========================================================= */
 
 .help-card {
+  /* EN: Calm reading colours: neutral text, neon only for headings/links.
+     UA: Спокійні кольори для читання: нейтральний текст, неон лише в заголовках/посиланнях. */
+  color: rgba(214, 228, 226, 0.9);
   user-select: text;
   -webkit-user-select: text;
   padding-bottom: 8px;
@@ -2590,8 +2593,8 @@ input.ui-time {
   padding: 12px 14px;
   padding-inline-start: 14px;
   border-radius: 12px;
-  border: 1px dashed rgba(0, 255, 102, 0.28);
-  background: rgba(0, 255, 102, 0.04);
+  border: 1px dashed rgba(0, 255, 102, 0.16);
+  background: rgba(0, 255, 102, 0.02);
   font-size: 0.94rem;
   line-height: 1.62;
 }
@@ -2953,13 +2956,6 @@ input.ui-time {
   margin: 0 14px 14px;
 }
 
-.help-section--pwa {
-  box-shadow: inset 3px 0 0 rgba(0, 255, 102, 0.55);
-  background:
-    linear-gradient(135deg, rgba(0, 255, 102, 0.1), transparent 55%),
-    rgba(10, 15, 16, 0.6);
-}
-
 @media (max-width: 480px) {
   .help-hero {
     padding: 14px 14px 12px;
@@ -3000,29 +2996,12 @@ input.ui-time {
   margin: 0 0 18px;
   padding: 14px 14px 14px 16px;
   border-radius: 14px;
-  background:
-    linear-gradient(135deg, rgba(85, 243, 255, 0.06), transparent 42%),
-    rgba(10, 15, 16, 0.55);
-  border: 1px solid rgba(85, 243, 255, 0.12);
-  box-shadow: inset 3px 0 0 rgba(0, 255, 102, 0.45);
+  background: rgba(10, 15, 16, 0.45);
+  border: 1px solid rgba(85, 243, 255, 0.1);
 }
 
 .help-section:last-child {
   margin-bottom: 0;
-}
-
-.help-section--crypto {
-  box-shadow: inset 3px 0 0 rgba(85, 243, 255, 0.55);
-  background:
-    linear-gradient(135deg, rgba(85, 243, 255, 0.09), transparent 50%),
-    rgba(10, 15, 16, 0.6);
-}
-
-.help-section--contacts {
-  box-shadow: inset 3px 0 0 rgba(0, 255, 102, 0.5);
-  background:
-    linear-gradient(145deg, rgba(0, 255, 102, 0.06), transparent 40%),
-    rgba(10, 15, 16, 0.55);
 }
 
 .help-section-title {
@@ -3034,7 +3013,7 @@ input.ui-time {
   font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: 0.02em;
-  color: var(--label);
+  color: rgba(85, 243, 255, 0.85);
   line-height: 1.25;
 }
 
@@ -3048,10 +3027,10 @@ input.ui-time {
   padding: 0 6px;
   border-radius: 10px;
   font-size: 0.95rem;
-  font-weight: 900;
-  color: var(--bg);
-  background: linear-gradient(145deg, rgba(85, 243, 255, 0.95), rgba(0, 255, 102, 0.85));
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  font-weight: 800;
+  color: rgba(85, 243, 255, 0.85);
+  background: transparent;
+  border: 1px solid rgba(85, 243, 255, 0.3);
 }
 
 .help-section-heading-text {
@@ -3102,8 +3081,8 @@ input.ui-time {
   margin: 8px 0 12px;
   padding: 12px 14px 12px 18px;
   border-radius: 12px;
-  border: 1px dashed rgba(0, 255, 102, 0.28);
-  background: rgba(0, 255, 102, 0.04);
+  border: 1px dashed rgba(0, 255, 102, 0.16);
+  background: rgba(0, 255, 102, 0.02);
   font-size: 0.94rem;
   line-height: 1.62;
 }
@@ -3113,8 +3092,8 @@ input.ui-time {
   margin: 12px 0;
   padding: 11px 13px;
   border-radius: 11px;
-  border-left: 3px solid rgba(85, 243, 255, 0.35);
-  background: rgba(85, 243, 255, 0.05);
+  border-left: 2px solid rgba(85, 243, 255, 0.18);
+  background: rgba(85, 243, 255, 0.025);
   line-height: 1.55;
   font-size: 0.96rem;
 }
@@ -3145,25 +3124,25 @@ input.ui-time {
 }
 
 .help-callout--action {
-  border-color: rgba(0, 255, 102, 0.28);
-  background: rgba(0, 255, 102, 0.08);
+  border-color: rgba(0, 255, 102, 0.16);
+  background: rgba(0, 255, 102, 0.03);
 }
 
 .help-callout--tip {
-  border-color: rgba(85, 243, 255, 0.32);
-  background: rgba(85, 243, 255, 0.07);
+  border-color: rgba(85, 243, 255, 0.16);
+  background: rgba(85, 243, 255, 0.03);
 }
 
 .help-callout--warn {
-  border-color: rgba(255, 180, 72, 0.35);
-  background: rgba(255, 180, 72, 0.08);
-  color: rgba(255, 220, 170, 0.98);
+  border-color: rgba(255, 180, 72, 0.22);
+  background: rgba(255, 180, 72, 0.04);
+  color: rgba(240, 222, 196, 0.92);
 }
 
 .help-callout--security {
-  border-color: rgba(255, 77, 109, 0.35);
-  background: rgba(255, 77, 109, 0.07);
-  color: rgba(255, 200, 210, 0.96);
+  border-color: rgba(255, 77, 109, 0.22);
+  background: rgba(255, 77, 109, 0.035);
+  color: rgba(240, 210, 215, 0.92);
   font-size: 0.9rem;
 }
 
@@ -3216,8 +3195,9 @@ input.ui-time {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: var(--bg);
-  background: linear-gradient(160deg, rgba(85, 243, 255, 0.95), rgba(0, 255, 102, 0.75));
+  color: rgba(85, 243, 255, 0.85);
+  background: transparent;
+  border: 1px solid rgba(85, 243, 255, 0.3);
 }
 
 .help-contact-body {
@@ -3242,13 +3222,6 @@ input.ui-time {
 /* ── Нові стилі для допоміжних елементів довідки ────────────────────────── */
 
 /* Розділ «Дані та інтеграція» — сино-фіолетовий акцент */
-.help-section--data {
-  box-shadow: inset 3px 0 0 rgba(85, 200, 255, 0.6);
-  background:
-    linear-gradient(135deg, rgba(85, 200, 255, 0.08), transparent 48%),
-    rgba(10, 15, 16, 0.6);
-}
-
 /* Рядок іконок-дій картки (легенда) */
 .help-icon-legend {
   display: flex;
